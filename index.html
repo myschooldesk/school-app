@@ -25,7 +25,12 @@ input:focus{outline:2px solid #B89452;border-color:transparent}
 .msg{color:#8E2F2A;font-size:14px;margin-top:12px;min-height:1em}
 .li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #EAE6DC}
 .li:last-child{border:0}
-.code{font-weight:700;color:#8A651B}
+.code{font-weight:700;color:#8A651B;white-space:nowrap}
+select{width:100%;height:52px;border:1px solid #D9D5CA;border-radius:12px;padding:0 12px;font:inherit;background:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.chips button{border:1px solid #D9D5CA;background:#fff;border-radius:10px;padding:10px 14px;font:inherit;font-weight:600}
+.chips button.on{background:#0E1B2F;color:#fff;border-color:#0E1B2F}
+.ok{color:#2F6B4F;font-weight:700;margin-top:12px}
+.s{font-size:13px;color:#6B7280}
 h2{font-size:17px}
 </style>
 </head>
@@ -43,12 +48,19 @@ const URL_ = "https://osjibxvkypmrdbrrvvbp.supabase.co";
 const KEY = "sb_publishable_bLT--XXaiYj57gqQIrjFyg_bv7Y89Pk";
 const T = {
  bn:{lang:"English",out:"বের হন",title:"স্কুল ম্যানেজমেন্ট",sub:"আপনার অ্যাকাউন্টে প্রবেশ করুন",email:"ইমেল",pass:"পাসওয়ার্ড",login:"লগইন",wait:"অপেক্ষা করুন…",bad:"ইমেল বা পাসওয়ার্ড ঠিক নয়",net:"সংযোগ হচ্ছে না। ইন্টারনেট দেখে আবার চেষ্টা করুন।",
-  admin:"সুপার অ্যাডমিন",add:"নতুন বিদ্যালয় যোগ করুন",sname:"বিদ্যালয়ের নাম",scode:"স্কুল কোড (৩–৫টি ইংরেজি অক্ষর)",saddr:"ঠিকানা",save:"সংরক্ষণ করুন",list:"বিদ্যালয়সমূহ",none:"এখনও কোনো বিদ্যালয় যোগ করা হয়নি",need:"নাম ও ৩–৫ অক্ষরের কোড দিন",dup:"এই কোড আগে ব্যবহার হয়েছে",noacc:"এই অ্যাকাউন্টের সঙ্গে কোনো বিদ্যালয় যুক্ত নেই"},
+  admin:"সুপার অ্যাডমিন",add:"নতুন বিদ্যালয় যোগ করুন",sname:"বিদ্যালয়ের নাম",scode:"স্কুল কোড (৩–৫টি ইংরেজি অক্ষর)",saddr:"ঠিকানা",save:"সংরক্ষণ করুন",list:"বিদ্যালয়সমূহ",none:"এখনও কোনো বিদ্যালয় যোগ করা হয়নি",need:"নাম ও ৩–৫ অক্ষরের কোড দিন",dup:"এই কোড আগে ব্যবহার হয়েছে",noacc:"এই অ্যাকাউন্টের সঙ্গে কোনো বিদ্যালয় যুক্ত নেই",
+  addp:"প্রিন্সিপাল যুক্ত করুন",school:"বিদ্যালয়",pname:"প্রিন্সিপালের নাম",pemail:"প্রিন্সিপালের ইমেল",added:"যুক্ত হয়েছে",no_user:"এই ইমেলে কোনো ইউজার নেই। আগে Supabase-এ ইউজার তৈরি করুন।",is_super:"সুপার অ্যাডমিনের ইমেল দেওয়া যাবে না",has_school:"এই ইমেল আগেই একটি বিদ্যালয়ে যুক্ত",fill:"সব তারকা (*) চিহ্নিত ঘর পূরণ করুন",
+  session:"শিক্ষাবর্ষ",adm:"শিক্ষার্থী ভর্তি",ne:"নাম (ইংরেজিতে) *",nb:"নাম (বাংলায়)",gn:"অভিভাবকের নাম",ph:"মোবাইল নম্বর",roll:"রোল নম্বর *",admit:"ভর্তি করুন",done:"ভর্তি সম্পন্ন। স্টুডেন্ট আইডি:",rolldup:"এই রোল নম্বর আগে থেকেই আছে",badname:"নাম ইংরেজি অক্ষরে লিখুন",list2:"শিক্ষার্থী তালিকা",empty:"এই শ্রেণিতে এখনও কেউ নেই",soon:"এই অংশ শিগগিরই আসছে",link:"স্কুলের লিংক"},
  en:{lang:"বাংলা",out:"Sign out",title:"School Management",sub:"Sign in to your account",email:"Email",pass:"Password",login:"Sign In",wait:"Please wait…",bad:"Incorrect email or password",net:"Could not connect. Check your internet and try again.",
-  admin:"Super Admin",add:"Add a New School",sname:"School name",scode:"School code (3–5 English letters)",saddr:"Address",save:"Save",list:"Schools",none:"No school added yet",need:"Enter a name and a 3–5 letter code",dup:"This code is already in use",noacc:"No school is linked to this account"}
+  admin:"Super Admin",add:"Add a New School",sname:"School name",scode:"School code (3–5 English letters)",saddr:"Address",save:"Save",list:"Schools",none:"No school added yet",need:"Enter a name and a 3–5 letter code",dup:"This code is already in use",noacc:"No school is linked to this account",
+  addp:"Add Principal",school:"School",pname:"Principal's name",pemail:"Principal's email",added:"Added",no_user:"No user with this email. Create the user in Supabase first.",is_super:"The super admin's email cannot be used",has_school:"This email is already linked to a school",fill:"Fill in all fields marked *",
+  session:"Academic session",adm:"New Admission",ne:"Name (in English) *",nb:"Name (in Bengali)",gn:"Guardian's name",ph:"Mobile number",roll:"Roll number *",admit:"Admit Student",done:"Admitted. Student ID:",rolldup:"This roll number is already taken",badname:"Write the name in English letters",list2:"Students",empty:"No students in this class yet",soon:"This section is coming soon",link:"School link"}
 };
 let lang="bn"; try{lang=localStorage.getItem("lang")||"bn"}catch(e){}
-let me=null, schools=[];
+let me=null, schools=[], classes=[], rows=[], cls=null, lastId="", brand="";
+const Y=Number(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric"}).format(new Date()));
+let ses=Y;
+const S_=(new URLSearchParams(location.search).get("s")||"").replace(/[^A-Za-z]/g,"").slice(0,5).toUpperCase();
 const $=id=>document.getElementById(id), t=k=>T[lang][k];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const db=window.supabase?window.supabase.createClient(URL_,KEY):null;
@@ -60,7 +72,7 @@ function head(title,sub){
 }
 function render(){
   if(!me){
-    head(t("title"),t("sub"));
+    head(brand||t("title"),t("sub"));
     $("view").innerHTML=`<form class="card" id="f"><label for="e">${t("email")}</label><input id="e" type="email" autocomplete="username" required>
       <label for="p">${t("pass")}</label><input id="p" type="password" autocomplete="current-password" required>
       <button class="btn" id="b">${t("login")}</button><div class="msg" id="m" role="alert">${db?"":t("net")}</div></form>`;
@@ -73,21 +85,69 @@ function render(){
       <label for="c">${t("scode")}</label><input id="c" maxlength="5" autocapitalize="characters">
       <label for="a">${t("saddr")}</label><input id="a" maxlength="200">
       <button class="btn" id="b">${t("save")}</button><div class="msg" id="m" role="alert"></div></form>
-      <div class="card"><h2>${t("list")}</h2>${schools.map(s=>`<div class="li"><div><b>${esc(s.name)}</b><div style="font-size:13px;color:#6B7280">${esc(s.address)}</div></div><span class="code">${esc(s.code)}</span></div>`).join("")||`<div class="li">${t("none")}</div>`}</div>`;
-    $("f").onsubmit=addSchool;return;
+      <div class="card"><h2>${t("list")}</h2>${schools.map(s=>`<div class="li"><div><b>${esc(s.name)}</b><div class="s">${esc(s.address)}</div><div class="s">${t("link")}: <a href="?s=${esc(s.code)}">${esc(location.origin+location.pathname)}?s=${esc(s.code)}</a></div></div><span class="code">${esc(s.code)}</span></div>`).join("")||`<div class="li">${t("none")}</div>`}</div>`+(schools.length?`<form class="card" id="pf"><h2>${t("addp")}</h2>
+      <label for="ps">${t("school")}</label><select id="ps">${schools.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</select>
+      <label for="pn">${t("pname")}</label><input id="pn" maxlength="100">
+      <label for="pe">${t("pemail")}</label><input id="pe" type="email">
+      <button class="btn" id="pb">${t("save")}</button><div class="msg" id="pm" role="alert"></div></form>`:"");
+    $("f").onsubmit=addSchool;if($("pf"))$("pf").onsubmit=addPrincipal;return;
   }
   const m=me.member;
   head(m?m.school:t("title"),m?m.name:"");
-  $("view").innerHTML=`<div class="card">${m?esc(m.role)+" · "+esc(m.code):t("noacc")}</div>`;
+  if(m&&(m.role==="principal"||m.role==="office")){renderOffice();return}
+  $("view").innerHTML=`<div class="card">${m?t("soon"):t("noacc")}</div>`;
 }
 async function load(){
+  if(S_&&!brand){const b=await db.rpc("school_name",{c:S_});brand=b.data||""}
   const {data:{session}}=await db.auth.getSession();
   if(!session){me=null;render();return}
   const {data,error}=await db.rpc("whoami");
   if(error){me=null;render();$("m").textContent=t("net")+" ("+(error.code||"")+")";return}
   me=data;
-  if(me.super){const r=await db.from("schools").select("name,code,address").order("created_at");schools=r.data||[]}
+  if(me.super){const r=await db.from("schools").select("id,name,code,address").order("created_at");schools=r.data||[]}
+  else if(me.member&&["principal","office"].includes(me.member.role)){
+    const r=await db.from("classes").select("id,name,sort").order("sort");classes=r.data||[];
+    if(!classes.some(c=>c.id===cls))cls=classes[0]&&classes[0].id;
+    await loadRows();
+  }
   render();
+}
+async function loadRows(){
+  const r=await db.from("enrollments").select("roll,students(code,name_en,name_bn,guardian_name,phone)").eq("class_id",cls).eq("session",ses).order("roll");
+  rows=r.data||[];
+}
+function renderOffice(){
+  const next=rows.reduce((a,x)=>Math.max(a,x.roll),0)+1;
+  $("view").innerHTML=`<div class="card"><label for="se">${t("session")}</label><select id="se">${[Y-1,Y,Y+1].map(y=>`<option ${y===ses?"selected":""}>${y}</option>`).join("")}</select>
+    <div class="chips">${classes.map(c=>`<button type="button" data-c="${esc(c.id)}" class="${c.id===cls?"on":""}">${esc(c.name)}</button>`).join("")}</div></div>
+   <form class="card" id="af"><h2>${t("adm")}</h2>
+    ${[["ne",'maxlength="80" autocapitalize="words"'],["nb",'maxlength="80"'],["gn",'maxlength="80"'],["ph",'type="tel" maxlength="15"'],["roll",`type="number" min="1" value="${next}"`]].map(([k,a])=>`<label for="${k}">${t(k)}</label><input id="${k}" ${a}>`).join("")}
+    <button class="btn" id="ab">${t("admit")}</button><div class="msg" id="am" role="alert"></div>${lastId?`<div class="ok">${t("done")} ${esc(lastId)}</div>`:""}</form>
+   <div class="card"><h2>${t("list2")} (${rows.length})</h2>${rows.map(x=>{const s=x.students||{};return`<div class="li"><div><b>${x.roll}. ${esc(lang==="bn"&&s.name_bn||s.name_en)}</b><div class="s">${esc([s.guardian_name,s.phone].filter(Boolean).join(" · "))}</div></div><span class="code">${esc(s.code)}</span></div>`}).join("")||`<div class="li">${t("empty")}</div>`}</div>`;
+  const pick=async()=>{lastId="";await loadRows();renderOffice()};
+  $("se").onchange=e=>{ses=Number(e.target.value);pick()};
+  document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cls=b.dataset.c;pick()});
+  $("af").onsubmit=addStudent;
+}
+async function addStudent(ev){
+  ev.preventDefault();
+  const v=k=>$(k).value.trim(),roll=Number(v("roll"));
+  if(!v("ne")||!Number.isInteger(roll)||roll<1){$("am").textContent=t("fill");return}
+  if(!/^[A-Za-z][A-Za-z .'-]*$/.test(v("ne"))){$("am").textContent=t("badname");return}
+  $("ab").disabled=true;
+  const {data,error}=await db.rpc("add_student",{p_class:cls,p_session:ses,p_roll:roll,p_name_en:v("ne"),p_name_bn:v("nb"),p_guardian:v("gn"),p_phone:v("ph")});
+  if(error){$("ab").disabled=false;$("am").textContent=error.code==="23505"?t("rolldup"):t("net")+" ("+(error.code||"")+")";return}
+  lastId=data;await loadRows();renderOffice();
+}
+async function addPrincipal(ev){
+  ev.preventDefault();
+  const name=$("pn").value.trim(),email=$("pe").value.trim();
+  if(!name||!email){$("pm").textContent=t("fill");return}
+  $("pb").disabled=true;
+  const {error}=await db.rpc("add_principal",{p_school:$("ps").value,p_email:email,p_name:name});
+  $("pb").disabled=false;
+  const k=error&&["no_user","is_super","has_school"].find(x=>String(error.message).includes(x));
+  $("pm").textContent=error?(k?t(k):t("net")+" ("+(error.code||"")+")"):t("added")+" ✓";
 }
 async function login(ev){
   ev.preventDefault();if(!db)return;
@@ -106,7 +166,7 @@ async function addSchool(ev){
   await load();
 }
 $("lang").onclick=()=>{lang=lang==="bn"?"en":"bn";try{localStorage.setItem("lang",lang)}catch(e){}render()};
-$("out").onclick=async()=>{await db.auth.signOut();me=null;schools=[];render()};
+$("out").onclick=async()=>{await db.auth.signOut();me=null;schools=[];classes=[];rows=[];cls=null;lastId="";render()};
 render();if(db)load();
 </script>
 </body>
