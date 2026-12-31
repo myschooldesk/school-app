@@ -44,6 +44,7 @@ summary{font-weight:700;cursor:pointer;padding:4px 0}
 .tabs{display:flex;gap:8px;padding:8px}.tabs button{flex:1;height:44px;border:0;border-radius:10px;background:none;font:inherit;font-weight:600}.tabs button.on{background:#0E1B2F;color:#fff}
 textarea{width:100%;border:1px solid #D9D5CA;border-radius:12px;padding:12px 14px;font:inherit;background:#fff}
 .note{border-top:1px solid #EAE6DC;padding:12px 0;margin-top:8px}.note p{white-space:pre-wrap;margin-top:6px}.acts{display:flex;gap:8px;margin-top:10px}a.chip{text-decoration:none}
+h2.day{margin-top:16px;color:#8A651B}.days{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 </style>
 </head>
 <body>
@@ -120,7 +121,7 @@ async function load(){
   else if(me.member&&["principal","office"].includes(me.member.role)){
     const r=await db.from("classes").select("id,name,sort").order("sort");classes=r.data||[];
     if(!classes.some(c=>c.id===cls))cls=classes[0]&&classes[0].id;
-    await loadRows();await loadNotices();
+    await loadRows();await loadNotices();await loadRoutine();
   }
   render();
 }
@@ -137,7 +138,7 @@ function renderOffice(){
     ${[["ne",'maxlength="80" autocapitalize="words"'],["nb",'maxlength="80"'],["gn",'maxlength="80"'],["ph",'type="tel" maxlength="15"'],["roll",`type="number" min="1" value="${next}"`]].map(([k,a])=>`<label for="${k}">${t(k)}</label><input id="${k}" ${a}>`).join("")}
     <button class="btn" id="ab">${t("admit")}</button><div class="msg" id="am" role="alert"></div>${lastId?`<div class="ok">${t("done")} ${esc(lastId)}</div>`:""}</form>
    <div class="card"><h2>${t("list2")} (${rows.length})</h2>${rows.map(x=>{const s=x.students||{};return`<div class="li"><div><b>${x.roll}. ${esc(lang==="bn"&&s.name_bn||s.name_en)}</b><div class="s">${esc([s.guardian_name,s.phone].filter(Boolean).join(" · "))}</div></div><span class="code">${esc(s.code)}</span></div>`}).join("")||`<div class="li">${t("empty")}</div>`}</div>`;
-  const pick=async()=>{lastId="";feeNote="";await loadRows();renderOffice()};
+  const pick=async()=>{lastId="";feeNote="";await loadRows();await loadRoutine();renderOffice()};
   $("se").onchange=e=>{ses=Number(e.target.value);pick()};
   document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cls=b.dataset.c;pick()});
   $("af").onsubmit=addStudent;
@@ -179,7 +180,7 @@ async function addSchool(ev){
   await load();
 }
 $("lang").onclick=()=>{lang=lang==="bn"?"en":"bn";try{localStorage.setItem("lang",lang)}catch(e){}render()};
-$("out").onclick=async()=>{await db.auth.signOut();me=null;schools=[];classes=[];rows=[];cls=null;lastId="";stu=F=plan=rec=null;dues={};feeNote="";notices=[];nOpen=false;render()};
+$("out").onclick=async()=>{await db.auth.signOut();me=null;schools=[];classes=[];rows=[];cls=null;lastId="";stu=F=plan=rec=null;dues={};feeNote="";notices=[];nOpen=false;routine=[];rOpen=false;rKind="class";render()};
 
 /* ---------- ফি ---------- */
 Object.assign(T.bn,{fee:"ফি হিসাব",back:"তালিকায় ফিরুন",due:"বকেয়া",nodue:"কোনো বকেয়া নেই",thism:"চলতি মাসের ফি (১০ তারিখের মধ্যে দেয়)",take:"ফি গ্রহণ",amt:"গৃহীত অর্থ (₹)",pick:"কোন খাতে আগে জমা হবে (ঐচ্ছিক)",auto:"স্বয়ংক্রিয় সমন্বয়",after:"সমন্বয়ের পর বকেয়া",confirm:"জমা নিশ্চিত করুন",edit:"পরিবর্তন করুন",too_much:"অঙ্কটি মোট প্রদেয় ফি-র চেয়ে বেশি",bad_value:"সঠিক অঙ্ক দিন",not_allowed:"এই কাজের অনুমতি আপনার নেই",nofee:"এই শিক্ষার্থীর কোনো ফি ধার্য হয়নি। প্রিন্সিপাল আগে শ্রেণির ফি নির্ধারণ করুন।",items:"ফি-র বিবরণ",paid:"জমা",adv:"অগ্রিম",hist:"রসিদসমূহ",norec:"এখনও কোনো রসিদ নেই",rcpt:"অর্থপ্রাপ্তি রসিদ",rno:"রসিদ নং",date:"তারিখ",nm:"শিক্ষার্থী",sid:"স্টুডেন্ট আইডি",clsw:"শ্রেণি",rollw:"রোল",total:"মোট জমা",remain:"বর্তমান অবশিষ্ট বকেয়া",print:"প্রিন্ট / PDF",wa:"WhatsApp-এ পাঠান",remind:"অনুস্মারক পাঠান",nophone:"অভিভাবকের সঠিক মোবাইল নম্বর নেই",cancel:"রসিদ বাতিল করুন",reason:"বাতিলের কারণ",sure:"নিশ্চিত? আবার চাপুন",cancelled:"বাতিল",disc:"মাসিক ছাড় (₹)",saved:"সংরক্ষিত ✓",setfee:"শ্রেণির মাসিক ফি",cur:"বর্তমান ফি",unset:"নির্ধারিত হয়নি",mfee:"মাসিক ফি (₹)",from:"কোন মাস থেকে",apply:"ফি নির্ধারণ করুন",feehint:"যে মাসে কিছু টাকা জমা পড়েছে, সেই মাসের অঙ্ক বদলাবে না।",other:"অন্যান্য ফি (পরীক্ষা, ভর্তি ইত্যাদি)",otitle:"ফি-র নাম",oamt:"টাকার অঙ্ক (₹)",odue:"জমার শেষ তারিখ",oadd:"ফি যোগ করুন",count:"জন শিক্ষার্থীর জন্য প্রযোজ্য হয়েছে",tap:"ফি দেখতে নামের ওপর চাপুন",loading:"লোড হচ্ছে…"});
@@ -454,6 +455,60 @@ renderGuardian=function(){
   guardNoNotice();
   if(grec||!(G.notices||[]).length)return;
   $("view").firstElementChild.insertAdjacentHTML("afterend",`<div class="card"><h2>${t("ntc")}</h2>${G.notices.map(n=>nItem(n)+"</div>").join("")}</div>`);
+};
+
+/* ---------- রুটিন ---------- */
+Object.assign(T.bn,{rt:"রুটিন",rclass:"ক্লাস রুটিন",rexam:"পরীক্ষার রুটিন",rdays:"কোন কোন দিন",rdate:"পরীক্ষার তারিখ",rtime:"সময়",rsub:"বিষয়",rnote:"মন্তব্য (ঐচ্ছিক)",radd:"রুটিনে যোগ করুন",rnone:"এখনও কিছু যোগ করা হয়নি",rneed:"বিষয়, সময় ও দিন দিন"});
+Object.assign(T.en,{rt:"Routine",rclass:"Class routine",rexam:"Exam routine",rdays:"Which days",rdate:"Exam date",rtime:"Time",rsub:"Subject",rnote:"Note (optional)",radd:"Add to Routine",rnone:"Nothing added yet",rneed:"Enter subject, time and day"});
+const DN={bn:["সোম","মঙ্গল","বুধ","বৃহস্পতি","শুক্র","শনি","রবি"],en:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]};
+let routine=[], rOpen=false, rKind="class";
+const hm=v=>{const [h,m]=String(v).split(":").map(Number);return((h%12)||12)+":"+String(m).padStart(2,"0")+(h<12?" AM":" PM")};
+async function loadRoutine(){
+  const r=await db.from("routines").select("id,kind,day,on_date,starts,subject,note").eq("class_id",cls).order("starts");
+  routine=r.error?[]:r.data||[];
+}
+function routineHtml(list,kind,edit){
+  const line=x=>`<div class="li"><div><b>${esc(x.subject)}</b><div class="s">${hm(x.starts)}${x.note?" · "+esc(x.note):""}</div></div>${edit?`<button type="button" class="chip dark" data-rd="${esc(x.id)}">${t("ndel")}</button>`:""}</div>`;
+  const rowsOf=list.filter(x=>x.kind===kind).sort((a,b)=>(a.on_date||"").localeCompare(b.on_date||"")||(a.day||0)-(b.day||0)||a.starts.localeCompare(b.starts));
+  let last="",h="";
+  rowsOf.forEach(x=>{const k=kind==="class"?DN[lang][x.day-1]:nDay(x.on_date)+" · "+DN[lang][(new Date(x.on_date+"T00:00:00Z").getUTCDay()+6)%7];
+    if(k!==last){h+=`<h2 class="day">${k}</h2>`;last=k}h+=line(x)});
+  return h||`<div class="s" style="margin-top:12px">${t("rnone")}</div>`;
+}
+const officeNoRoutine=renderOffice;
+renderOffice=function(){
+  officeNoRoutine();
+  if(stu)return;
+  const ex=rKind==="exam";
+  $("nc").insertAdjacentHTML("afterend",`<details class="card" id="rc" ${rOpen?"open":""}><summary>${t("rt")} — ${t("clsw")} ${esc(clsName())}</summary>
+    <div class="chips">${["class","exam"].map(k=>`<button type="button" data-rk="${k}" class="${rKind===k?"on":""}">${t("r"+k)}</button>`).join("")}</div>
+    <form id="rtf">${ex?`<label for="rd">${t("rdate")}</label><input id="rd" type="date">`:`<label>${t("rdays")}</label><div class="days">${DN[lang].map((d,i)=>`<label class="ck"><input type="checkbox" name="d" value="${i+1}"><span>${d}</span></label>`).join("")}</div>`}
+    <label for="rs">${t("rtime")}</label><input id="rs" type="time"><label for="ru">${t("rsub")}</label><input id="ru" maxlength="80">
+    <label for="rn">${t("rnote")}</label><input id="rn" maxlength="120"><button class="btn">${t("radd")}</button><div class="msg" id="rmsg" role="alert"></div></form>
+    ${routineHtml(routine,rKind,true)}</details>`);
+  $("rc").ontoggle=()=>rOpen=$("rc").open;
+  const again=async()=>{rOpen=true;await loadRoutine();renderOffice()};
+  document.querySelectorAll("[data-rk]").forEach(b=>b.onclick=()=>{rKind=b.dataset.rk;rOpen=true;renderOffice()});
+  $("rtf").onsubmit=async e=>{e.preventDefault();
+    const days=[...e.target.querySelectorAll("[name=d]:checked")].map(x=>+x.value),date=ex?$("rd").value:"",starts=$("rs").value,subject=$("ru").value.trim();
+    if(!subject||!starts||(ex?!date:!days.length)){$("rmsg").textContent=t("rneed");return}
+    const b=e.target.querySelector("button");b.disabled=true;
+    const {data:sc,error:e1}=await db.from("classes").select("school_id").eq("id",cls);
+    const base={school_id:sc&&sc[0]&&sc[0].school_id,class_id:cls,kind:rKind,starts,subject,note:$("rn").value.trim()};
+    const {error}=e1?{error:e1}:await db.from("routines").insert(ex?[{...base,on_date:date}]:days.map(day=>({...base,day})));
+    if(error){b.disabled=false;$("rmsg").textContent=errText(error);return}
+    await again()};
+  document.querySelectorAll("[data-rd]").forEach(b=>b.onclick=async()=>{
+    if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent=t("sure");return}
+    b.disabled=true;const {error}=await db.from("routines").delete().eq("id",b.dataset.rd);
+    if(error){$("rmsg").textContent=errText(error);return}await again()});
+};
+const guardNoRoutine=renderGuardian;
+renderGuardian=function(){
+  guardNoRoutine();
+  if(grec)return;
+  const list=G.routine||[];if(!list.length)return;
+  $("view").lastElementChild.insertAdjacentHTML("beforebegin",["class","exam"].filter(k=>list.some(x=>x.kind===k)).map(k=>`<details class="card"><summary>${t("r"+k)}</summary>${routineHtml(list,k,false)}</details>`).join(""));
 };
 
 render();if(db)load();
