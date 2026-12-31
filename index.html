@@ -46,6 +46,10 @@ textarea{width:100%;border:1px solid #D9D5CA;border-radius:12px;padding:12px 14p
 .note{border-top:1px solid #EAE6DC;padding:12px 0;margin-top:8px}.note p{white-space:pre-wrap;margin-top:6px}.acts{display:flex;gap:8px;margin-top:10px}a.chip{text-decoration:none}
 h2.day{margin-top:16px;color:#8A651B}.days{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .att{display:flex;justify-content:space-between;width:100%;border:1px solid #EAE6DC;background:#E7F1EC;border-radius:12px;padding:14px;margin-top:8px;font:inherit;text-align:left}.att b{color:#2F6B4F}.att.no{background:#F7E9E7}.att.no b{color:#8E2F2A}
+.mrow{display:flex;align-items:center;gap:10px;color:#111C2D;font-size:15px;margin:6px 0}.mrow span{flex:1}.mrow input{width:84px;flex:none;height:44px;text-align:center}
+.subr{display:flex;gap:6px;margin-top:8px}.subr input{min-width:0;flex:1;padding:0 6px}.subr input[type=number]{flex:0 0 54px}
+table.rc{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}.rc td,.rc th{border:1px solid #D9D5CA;padding:7px 5px;text-align:center}.rc td:first-child,.rc th:first-child{text-align:left}
+@media print{body.onlycard #view>:not(#mkc){display:none}body.onlycard #mkc>summary{display:none}body.onlyres #view>:not(.printing){display:none}body.onlyres .printing>summary{display:none}}
 </style>
 </head>
 <body>
@@ -139,7 +143,7 @@ function renderOffice(){
     ${[["ne",'maxlength="80" autocapitalize="words"'],["nb",'maxlength="80"'],["gn",'maxlength="80"'],["ph",'type="tel" maxlength="15"'],["roll",`type="number" min="1" value="${next}"`]].map(([k,a])=>`<label for="${k}">${t(k)}</label><input id="${k}" ${a}>`).join("")}
     <button class="btn" id="ab">${t("admit")}</button><div class="msg" id="am" role="alert"></div>${lastId?`<div class="ok">${t("done")} ${esc(lastId)}</div>`:""}</form>
    <div class="card"><h2>${t("list2")} (${rows.length})</h2>${rows.map(x=>{const s=x.students||{};return`<div class="li"><div><b>${x.roll}. ${esc(lang==="bn"&&s.name_bn||s.name_en)}</b><div class="s">${esc([s.guardian_name,s.phone].filter(Boolean).join(" · "))}</div></div><span class="code">${esc(s.code)}</span></div>`}).join("")||`<div class="li">${t("empty")}</div>`}</div>`;
-  const pick=async()=>{lastId="";feeNote="";await loadRows();await loadRoutine();aNote="";await loadAtt();renderOffice()};
+  const pick=async()=>{lastId="";feeNote="";await loadRows();await loadRoutine();aNote="";await loadAtt();mSes=null;mCard=null;mNote="";await loadMarks();renderOffice()};
   $("se").onchange=e=>{ses=Number(e.target.value);pick()};
   document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cls=b.dataset.c;pick()});
   $("af").onsubmit=addStudent;
@@ -181,7 +185,7 @@ async function addSchool(ev){
   await load();
 }
 $("lang").onclick=()=>{lang=lang==="bn"?"en":"bn";try{localStorage.setItem("lang",lang)}catch(e){}render()};
-$("out").onclick=async()=>{await db.auth.signOut();me=null;schools=[];classes=[];rows=[];cls=null;lastId="";stu=F=plan=rec=null;dues={};feeNote="";notices=[];nOpen=false;routine=[];rOpen=false;rKind="class";A=null;aDate=today();aOpen=tOpen=false;aNote="";teachers=[];tLinks=[];render()};
+$("out").onclick=async()=>{await db.auth.signOut();me=null;schools=[];classes=[];rows=[];cls=null;lastId="";stu=F=plan=rec=null;dues={};feeNote="";notices=[];nOpen=false;routine=[];rOpen=false;rKind="class";A=null;aDate=today();aOpen=tOpen=false;aNote="";teachers=[];tLinks=[];M=null;mEx=1;mSub=mCard=mSes=null;mLock=true;mOpen=false;mNote="";render()};
 
 /* ---------- ফি ---------- */
 Object.assign(T.bn,{fee:"ফি হিসাব",back:"তালিকায় ফিরুন",due:"বকেয়া",nodue:"কোনো বকেয়া নেই",thism:"চলতি মাসের ফি (১০ তারিখের মধ্যে দেয়)",take:"ফি গ্রহণ",amt:"গৃহীত অর্থ (₹)",pick:"কোন খাতে আগে জমা হবে (ঐচ্ছিক)",auto:"স্বয়ংক্রিয় সমন্বয়",after:"সমন্বয়ের পর বকেয়া",confirm:"জমা নিশ্চিত করুন",edit:"পরিবর্তন করুন",too_much:"অঙ্কটি মোট প্রদেয় ফি-র চেয়ে বেশি",bad_value:"সঠিক অঙ্ক দিন",not_allowed:"এই কাজের অনুমতি আপনার নেই",nofee:"এই শিক্ষার্থীর কোনো ফি ধার্য হয়নি। প্রিন্সিপাল আগে শ্রেণির ফি নির্ধারণ করুন।",items:"ফি-র বিবরণ",paid:"জমা",adv:"অগ্রিম",hist:"রসিদসমূহ",norec:"এখনও কোনো রসিদ নেই",rcpt:"অর্থপ্রাপ্তি রসিদ",rno:"রসিদ নং",date:"তারিখ",nm:"শিক্ষার্থী",sid:"স্টুডেন্ট আইডি",clsw:"শ্রেণি",rollw:"রোল",total:"মোট জমা",remain:"বর্তমান অবশিষ্ট বকেয়া",print:"প্রিন্ট / PDF",wa:"WhatsApp-এ পাঠান",remind:"অনুস্মারক পাঠান",nophone:"অভিভাবকের সঠিক মোবাইল নম্বর নেই",cancel:"রসিদ বাতিল করুন",reason:"বাতিলের কারণ",sure:"নিশ্চিত? আবার চাপুন",cancelled:"বাতিল",disc:"মাসিক ছাড় (₹)",saved:"সংরক্ষিত ✓",setfee:"শ্রেণির মাসিক ফি",cur:"বর্তমান ফি",unset:"নির্ধারিত হয়নি",mfee:"মাসিক ফি (₹)",from:"কোন মাস থেকে",apply:"ফি নির্ধারণ করুন",feehint:"যে মাসে কিছু টাকা জমা পড়েছে, সেই মাসের অঙ্ক বদলাবে না।",other:"অন্যান্য ফি (পরীক্ষা, ভর্তি ইত্যাদি)",otitle:"ফি-র নাম",oamt:"টাকার অঙ্ক (₹)",odue:"জমার শেষ তারিখ",oadd:"ফি যোগ করুন",count:"জন শিক্ষার্থীর জন্য প্রযোজ্য হয়েছে",tap:"ফি দেখতে নামের ওপর চাপুন",loading:"লোড হচ্ছে…"});
@@ -607,6 +611,115 @@ renderGuardian=function(){
   const list=G.attendance||[];if(grec||!list.length)return;
   const month=list.filter(x=>x.on_date.slice(0,7)===today().slice(0,7)),no=list.filter(x=>!x.present).slice(0,30);
   $("view").lastElementChild.insertAdjacentHTML("beforebegin",`<details class="card"><summary>${t("att")}</summary><div class="s">${t("thisM")}</div><div class="big">${month.filter(x=>x.present).length} / ${month.length}</div>${no.length?`<div class="s">${t("abdates")}: ${no.map(x=>nDay(x.on_date)).join(", ")}</div>`:""}</details>`);
+};
+
+/* ---------- নম্বর ও ফলাফল ---------- */
+Object.assign(T.bn,{mk:"নম্বর ও ফলাফল",msub:"বিষয়",mseed:"বিষয়গুলি বসান",mnosub:"এই শ্রেণিতে বিষয় বসানো হয়নি।",mnosubt:"প্রিন্সিপাল আগে বিষয় বসাবেন।",unlock:"🔒 আনলক করুন",lockd:"🔓 আবার লক করুন",msave:"নম্বর সংরক্ষণ করুন",mbad:"নম্বর ০ থেকে পূর্ণমানের মধ্যে, অথবা AB লিখুন",mres:"ফলাফল",mmiss:"নম্বর বাকি",pub:"অভিভাবকদের জন্য প্রকাশ করুন",unpub:"প্রকাশ বন্ধ করুন",msubs:"বিষয় ও পূর্ণমান",madd:"নতুন বিষয় যোগ করুন",obt:"প্রাপ্ত",fullm:"পূর্ণমান",pct:"শতাংশ",grd:"গ্রেড",rnk:"শ্রেণিতে স্থান",resu:"ফল",passed:"উত্তীর্ণ",failed:"অনুত্তীর্ণ",card:"রিপোর্ট কার্ড"});
+Object.assign(T.en,{mk:"Marks & Results",msub:"Subject",mseed:"Add default subjects",mnosub:"No subjects for this class yet.",mnosubt:"The principal must add subjects first.",unlock:"🔒 Unlock",lockd:"🔓 Lock again",msave:"Save Marks",mbad:"Enter 0 to full marks, or AB",mres:"Results",mmiss:"Marks pending",pub:"Publish to guardians",unpub:"Unpublish",msubs:"Subjects and full marks",madd:"Add subject",obt:"Obtained",fullm:"Full marks",pct:"Percentage",grd:"Grade",rnk:"Class rank",resu:"Result",passed:"PASSED",failed:"NOT PASSED",card:"Report Card"});
+const EXM=["1st Summative","2nd Summative","3rd Summative","Final Result"];
+const grade=p=>p>=90?"AA":p>=80?"A+":p>=60?"A":p>=45?"B+":p>=35?"B":p>=25?"C":"D";
+let M=null, mEx=1, mSub=null, mLock=true, mOpen=false, mNote="", mCard=null, mSes=null;
+async function loadMarks(){
+  M=null;mLock=true;if(!cls)return;
+  const y=mSes||ses;
+  const [s,e,p]=await Promise.all([
+    db.from("class_subjects").select("id,school_id,name,sort,f1,f2,f3").eq("class_id",cls).eq("session",y).order("sort"),
+    db.from("enrollments").select("roll,students(id,code,name_en,name_bn,status)").eq("class_id",cls).eq("session",y).order("roll"),
+    db.from("published").select("exam").eq("class_id",cls).eq("session",y)]);
+  const subs=s.data||[],ids=subs.map(x=>x.id);let marks=[],bad=s.error||e.error;
+  try{if(ids.length)marks=await every(()=>db.from("marks").select("subject_id,student_id,exam,score").in("subject_id",ids).order("subject_id").order("student_id").order("exam"))}catch(x){bad=x}
+  const got={};marks.forEach(m=>got[m.subject_id+m.student_id+m.exam]=m.score===null?"AB":Number(m.score));
+  M={y,subs,got,bad,pub:(p.data||[]).map(x=>x.exam),list:(e.data||[]).filter(x=>x.students&&x.students.status!=="left")};
+  if(!subs.some(x=>x.id===mSub))mSub=subs[0]&&subs[0].id;
+}
+const comps=()=>mEx===4?[1,2,3]:[mEx];
+function resultOf(id){
+  let O=0,F=0,has=false,miss=false,pass=true;
+  const subjects=M.subs.map(s=>{let o=0,f=0,n=0;comps().forEach(j=>{const full=s["f"+j];f+=full;const v=M.got[s.id+id+j];if(v!==undefined){o+=v==="AB"?0:v;n++}else if(full)miss=true});
+    O+=o;F+=f;if(n)has=true;if(f&&o/f*100<25)pass=false;return{name:s.name,full:f,got:n?o:null}}).filter(x=>x.full>0);
+  return{subjects,O,F,p:F?O/F*100:0,has,miss,pass};
+}
+function cardHtml(school,name,code,sub,r,rank){
+  const has=r.subjects.some(x=>x.got!==null),F=r.subjects.reduce((a,x)=>a+x.full,0),O=r.subjects.reduce((a,x)=>a+(x.got||0),0),p=F?O/F*100:0;
+  const pass=r.subjects.every(x=>(x.got||0)/x.full*100>=25);
+  return `<h2 style="text-align:center;margin-top:12px">${esc(school)}</h2><div class="s" style="text-align:center">${t("card")} — ${EXM[r.exam-1]}</div>
+    <div style="margin-top:10px"><b>${esc(name)}</b><div class="s">${esc(code)} · ${esc(sub)}</div></div>
+    <table class="rc"><tr><th>${t("msub")}</th><th>${t("fullm")}</th><th>${t("obt")}</th><th>${t("grd")}</th></tr>${r.subjects.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.full}</td><td>${x.got===null?"—":x.got}</td><td>${x.got===null?"—":grade(x.got/x.full*100)}</td></tr>`).join("")}
+    <tr><th>Total</th><th>${F}</th><th>${has?+O.toFixed(2):"—"}</th><th>${has?grade(p):"—"}</th></tr></table>
+    <div class="li"><span>${t("pct")}</span><b>${has?p.toFixed(1)+"%":"—"}</b></div><div class="li"><span>${t("rnk")}</span><b>${has?rank:"—"}</b></div><div class="li"><span>${t("resu")}</span><b>${has?(pass?t("passed"):t("failed")):"—"}</b></div>`;
+}
+function marksHtml(){
+  if(!M)return"";
+  const boss=me.member.role==="principal";
+  const years=me.member.role==="teacher"?`<label for="my">${t("session")}</label><select id="my">${[Y-1,Y].map(y=>`<option ${y===M.y?"selected":""}>${y}</option>`).join("")}</select>`:"";
+  if(M.bad)return years+`<div class="msg">${t("net")}</div>`;
+  if(!M.subs.length)return years+`<div class="s" style="margin-top:10px">${t("mnosub")} ${boss?"":t("mnosubt")}</div>${boss?`<button type="button" class="btn" id="seed">${t("mseed")}</button>`:""}<div class="msg" id="mm"></div>`;
+  if(mCard){const x=M.list.find(x=>x.students.id===mCard),ranked=M.list.map(x=>resultOf(x.students.id)).filter(r=>r.has),r=resultOf(mCard);
+    if(x)return `<button type="button" class="chip dark noprint" id="mb">← ${t("mres")}</button>${cardHtml(me.member.school,x.students.name_en,x.students.code,`${t("clsw")} ${clsName()} · ${t("rollw")} ${x.roll} · ${M.y}`,{exam:mEx,subjects:r.subjects},1+ranked.filter(o=>o.p>r.p+1e-9).length+" / "+ranked.length)}<button type="button" class="btn noprint" id="mpr">${t("print")}</button>`}
+  const s=M.subs.find(x=>x.id===mSub),full=mEx<4?s["f"+mEx]:0;
+  const all=M.list.map(x=>({x,r:resultOf(x.students.id)})),ranked=all.filter(o=>o.r.has).sort((a,b)=>b.r.p-a.r.p),missing=all.filter(o=>o.r.miss);
+  return years+`<div class="chips">${["1st","2nd","3rd","Final"].map((n,i)=>`<button type="button" data-ex="${i+1}" class="${mEx===i+1?"on":""}">${n}</button>`).join("")}</div>
+   ${mEx<4?`<label for="ms">${t("msub")}</label><select id="ms">${M.subs.map(x=>`<option value="${esc(x.id)}" ${x.id===mSub?"selected":""}>${esc(x.name)} (${x["f"+mEx]})</option>`).join("")}</select>
+     ${full?`<button type="button" class="btn alt" id="ml">${mLock?t("unlock"):t("lockd")}</button>
+     ${M.list.map(x=>`<label class="mrow"><span>${x.roll}. ${esc(x.students.name_en)}</span><input data-m="${esc(x.students.id)}" value="${esc(M.got[s.id+x.students.id+mEx]??"")}" ${mLock?"disabled":""} autocapitalize="characters"></label>`).join("")}
+     ${mLock?"":`<button type="button" class="btn" id="msv">${t("msave")}</button>`}`:""}`:""}
+   <div class="msg" id="mm" role="alert">${esc(mNote)}</div>
+   <h2 style="margin-top:14px">${t("mres")}</h2>${ranked.map((o,i)=>`<div class="li tap" data-card="${esc(o.x.students.id)}" tabindex="0"><div><b>${1+ranked.filter(z=>z.r.p>o.r.p+1e-9).length}. ${esc(o.x.students.name_en)}</b><div class="s">${+o.r.O.toFixed(2)}/${o.r.F} · ${o.r.p.toFixed(1)}%</div></div><b>${grade(o.r.p)}</b></div>`).join("")||`<div class="s">—</div>`}
+   ${missing.length?`<div class="bad" style="margin-top:10px">${t("mmiss")}: ${missing.map(o=>esc(o.x.roll+". "+o.x.students.name_en)).join(", ")}</div>`:""}
+   ${boss?`<button type="button" class="btn ${M.pub.includes(mEx)?"alt":""}" id="mpub">${M.pub.includes(mEx)?t("unpub"):t("pub")} (${["1st","2nd","3rd","Final"][mEx-1]})</button>
+   <details style="margin-top:16px"><summary>${t("msubs")}</summary><div class="s">1st · 2nd · 3rd</div>${M.subs.map(x=>`<div class="subr" data-s="${esc(x.id)}"><input value="${esc(x.name)}" data-k="name" maxlength="60">${[1,2,3].map(j=>`<input type="number" min="0" value="${x["f"+j]}" data-k="f${j}">`).join("")}</div>`).join("")}
+   <div class="subr"><input id="nsn" placeholder="${t("madd")}" maxlength="60"><button type="button" class="chip dark" id="nsa">+</button></div></details>`:""}`;
+}
+function wireMarks(redraw){
+  const again=async()=>{mOpen=true;const l=mLock;await loadMarks();mLock=l;redraw()};
+  if($("my"))$("my").onchange=e=>{mSes=Number(e.target.value);mCard=null;mNote="";again()};
+  if($("seed"))$("seed").onclick=async()=>{$("seed").disabled=true;const {error}=await db.rpc("seed_subjects",{p_class:cls,p_session:M.y});if(error){$("mm").textContent=errText(error);return}again()};
+  document.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>{mEx=+b.dataset.ex;mLock=true;mNote="";mOpen=true;redraw()});
+  if($("ms"))$("ms").onchange=e=>{mSub=e.target.value;mLock=true;mNote="";mOpen=true;redraw()};
+  if($("ml"))$("ml").onclick=()=>{mLock=!mLock;mNote="";mOpen=true;redraw()};
+  if($("msv"))$("msv").onclick=async()=>{const b=$("msv"),p={};document.querySelectorAll("[data-m]").forEach(i=>p[i.dataset.m]=i.value.trim());b.disabled=true;
+    const {error}=await db.rpc("save_marks",{p_subject:mSub,p_exam:mEx,p_marks:p});
+    if(error){b.disabled=false;$("mm").textContent=String(error.message).includes("bad_value")?t("mbad"):errText(error);return}
+    mNote=t("saved");mLock=true;again()};
+  document.querySelectorAll("[data-card]").forEach(e=>e.onclick=()=>{mCard=e.dataset.card;mOpen=true;redraw()});
+  if($("mb"))$("mb").onclick=()=>{mCard=null;redraw()};
+  if($("mpr"))$("mpr").onclick=()=>{document.body.classList.add("onlycard");print();document.body.classList.remove("onlycard")};
+  if($("mpub"))$("mpub").onclick=async()=>{$("mpub").disabled=true;
+    const {error}=M.pub.includes(mEx)?await db.from("published").delete().eq("class_id",cls).eq("session",M.y).eq("exam",mEx):await db.from("published").insert({class_id:cls,school_id:M.subs[0].school_id,session:M.y,exam:mEx});
+    if(error){$("mm").textContent=errText(error);return}again()};
+  document.querySelectorAll("[data-s] input").forEach(i=>i.onchange=async()=>{const k=i.dataset.k,v=k==="name"?i.value.trim():Number(i.value);
+    const {error}=await db.from("class_subjects").update({[k]:v}).eq("id",i.closest("[data-s]").dataset.s);
+    if(error){$("mm").textContent=errText(error);return}again()});
+  if($("nsa"))$("nsa").onclick=async()=>{const n=$("nsn").value.trim();if(!n)return;
+    const {error}=await db.from("class_subjects").insert({school_id:M.subs[0].school_id,class_id:cls,session:M.y,name:n,sort:M.subs.length+1});
+    if(error){$("mm").textContent=errText(error);return}again()};
+}
+const officeNoMarks=renderOffice;
+renderOffice=function(){
+  officeNoMarks();
+  if(stu||me.member.role!=="principal")return;
+  $("atc").insertAdjacentHTML("afterend",`<details class="card" id="mkc" ${mOpen?"open":""}><summary>${t("mk")} — ${t("clsw")} ${esc(clsName())}</summary>${marksHtml()}</details>`);
+  $("mkc").ontoggle=()=>mOpen=$("mkc").open;
+  wireMarks(renderOffice);
+};
+const teacherNoMarks=renderTeacher;
+renderTeacher=function(){
+  teacherNoMarks();
+  if(!classes.length)return;
+  $("view").children[1].insertAdjacentHTML("afterend",`<details class="card" id="mkc" ${mOpen?"open":""}><summary>${t("mk")}</summary>${marksHtml()}</details>`);
+  $("mkc").ontoggle=()=>mOpen=$("mkc").open;
+  wireMarks(renderTeacher);
+};
+const classDataNoMarks=loadClassData;
+loadClassData=async function(){await classDataNoMarks();mCard=null;mNote="";await loadMarks()};
+const loadNoMarks=load;
+load=async function(){await loadNoMarks();if(me&&me.member&&["principal","teacher"].includes(me.member.role)){await loadMarks();render()}};
+const guardNoMarks=renderGuardian;
+renderGuardian=function(){
+  guardNoMarks();
+  const list=G.results||[];if(grec||!list.length)return;
+  $("view").lastElementChild.insertAdjacentHTML("beforebegin",list.map(r=>`<details class="card res"><summary>${EXM[r.exam-1]} ${r.session}</summary>${cardHtml(G.school,G.student.name_en,G.student.code,t("session")+" "+r.session,r,r.rank+" / "+r.of)}<button type="button" class="btn noprint" data-pr>${t("print")}</button></details>`).join(""));
+  document.querySelectorAll("[data-pr]").forEach(b=>b.onclick=()=>{const c=b.closest(".res");c.classList.add("printing");document.body.classList.add("onlyres");print();c.classList.remove("printing");document.body.classList.remove("onlyres")});
 };
 
 render();if(db)load();
