@@ -50,6 +50,15 @@ h2.day{margin-top:16px;color:#8A651B}.days{display:grid;grid-template-columns:1f
 .subr{display:flex;gap:6px;margin-top:8px}.subr input{min-width:0;flex:1;padding:0 6px}.subr input[type=number]{flex:0 0 54px}
 table.rc{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}.rc td,.rc th{border:1px solid #D9D5CA;padding:7px 5px;text-align:center}.rc td:first-child,.rc th:first-child{text-align:left}
 @media print{body.onlycard #view>:not(#mkc){display:none}body.onlycard #mkc>summary{display:none}body.onlyres #view>:not(.printing){display:none}body.onlyres .printing>summary{display:none}}
+.a4{background:#fff;color:#111;border:3px double #B89452;padding:10px;margin-top:12px;font-size:10px}
+.a4h{text-align:center}.a4h h1{font-size:16px;margin:4px 0;color:#0E1B2F}.a4h p{color:#8A651B;font-weight:700;letter-spacing:1px}.a4 img.lg{height:52px}
+.a4i{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:10px 0}.a4i span{color:#666;margin-right:6px}
+.a4 table{width:100%;border-collapse:collapse;font-size:9px}.a4 th,.a4 td{border:1px solid #777;padding:4px 1px;text-align:center}.a4 td:first-child{text-align:left;padding-left:3px}.a4 th{background:#F3EFE4}.a4 tr.sum{font-weight:700}
+.scale{text-align:center;font-size:9px;color:#555}.signs{display:flex;justify-content:space-between;align-items:flex-end;margin-top:28px}.signs div{width:30%;text-align:center}.signs span{display:block;border-top:1px solid #333;padding-top:3px}.signs img{max-height:36px;max-width:100%}
+img.prev{display:block;max-height:60px;margin-bottom:6px}input[type=file]{padding:12px;height:auto}
+#printbox{display:none}
+@media print{@page{size:A4;margin:10mm}body.a4print{background:#fff}body.a4print>main{display:none}body.a4print #printbox{display:block}#printbox *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#printbox .a4{margin:0;padding:8mm;font-size:13px;min-height:270mm;break-after:page}#printbox .a4:last-child{break-after:auto}#printbox h1{font-size:26px}#printbox img.lg{height:90px}#printbox table{font-size:12px;margin:12px 0}#printbox th,#printbox td{padding:8px 3px}#printbox .scale{font-size:11px}#printbox .signs{margin-top:70px}#printbox .signs img{max-height:60px}}
 </style>
 </head>
 <body>
@@ -624,7 +633,7 @@ async function loadMarks(){
   const y=mSes||ses;
   const [s,e,p]=await Promise.all([
     db.from("class_subjects").select("id,school_id,name,sort,f1,f2,f3").eq("class_id",cls).eq("session",y).order("sort"),
-    db.from("enrollments").select("roll,students(id,code,name_en,name_bn,status)").eq("class_id",cls).eq("session",y).order("roll"),
+    db.from("enrollments").select("roll,students(id,code,name_en,name_bn,guardian_name,status)").eq("class_id",cls).eq("session",y).order("roll"),
     db.from("published").select("exam").eq("class_id",cls).eq("session",y)]);
   const subs=s.data||[],ids=subs.map(x=>x.id);let marks=[],bad=s.error||e.error;
   try{if(ids.length)marks=await every(()=>db.from("marks").select("subject_id,student_id,exam,score").in("subject_id",ids).order("subject_id").order("student_id").order("exam"))}catch(x){bad=x}
@@ -720,6 +729,83 @@ renderGuardian=function(){
   const list=G.results||[];if(grec||!list.length)return;
   $("view").lastElementChild.insertAdjacentHTML("beforebegin",list.map(r=>`<details class="card res"><summary>${EXM[r.exam-1]} ${r.session}</summary>${cardHtml(G.school,G.student.name_en,G.student.code,t("session")+" "+r.session,r,r.rank+" / "+r.of)}<button type="button" class="btn noprint" data-pr>${t("print")}</button></details>`).join(""));
   document.querySelectorAll("[data-pr]").forEach(b=>b.onclick=()=>{const c=b.closest(".res");c.classList.add("printing");document.body.classList.add("onlyres");print();c.classList.remove("printing");document.body.classList.remove("onlyres")});
+};
+
+/* ---------- A4 রিপোর্ট কার্ড ---------- */
+Object.assign(T.bn,{art:"রিপোর্ট কার্ডের লোগো ও স্বাক্ষর",logo:"স্কুলের লোগো",psign:"প্রিন্সিপালের স্বাক্ষর",tsign:"শ্রেণি শিক্ষকের স্বাক্ষর",artnote:"যাঁর স্বাক্ষর, তাঁর অনুমতি নিয়ে ছবি দিন।",rem:"সরান",pall:"পুরো শ্রেণির কার্ড প্রিন্ট করুন",imgbad:"ছবিটি পড়া যায়নি বা খুব বড়"});
+Object.assign(T.en,{art:"Report card logo and signatures",logo:"School logo",psign:"Principal's signature",tsign:"Class teacher's signature",artnote:"Get the signer's permission before adding a signature.",rem:"Remove",pall:"Print cards for the whole class",imgbad:"Could not read the image, or it is too large"});
+let assets={}, attCount={};
+async function loadAssets(){
+  assets={};attCount={};if(!cls||!M)return;
+  const r=await db.from("school_assets").select("kind,class_id,data");
+  (r.data||[]).forEach(a=>{if(!a.class_id||a.class_id===cls)assets[a.kind]=a.data});
+  try{(await every(()=>db.from("attendance").select("student_id,present,on_date").eq("class_id",cls).gte("on_date",M.y+"-01-01").lte("on_date",M.y+"-12-31").order("student_id").order("on_date"))).forEach(a=>{const c=attCount[a.student_id]=attCount[a.student_id]||[0,0];c[0]++;if(a.present)c[1]++})}catch(e){attCount={}}
+}
+const img=(src,cl)=>src&&src.startsWith("data:image/")?`<img class="${cl}" src="${esc(src)}" alt="">`:"";
+function a4(d){
+  const ex=[0,1,2].filter(j=>d.subjects.some(s=>s.f[j]>0)),num=v=>v===null||v===undefined?"—":+Number(v).toFixed(2);
+  const lines=d.subjects.map(s=>{const F=ex.reduce((a,j)=>a+s.f[j],0),has=ex.some(j=>s.g[j]!==null),O=ex.reduce((a,j)=>a+(s.g[j]||0),0);return{...s,F,O,has,p:F?O/F*100:0}});
+  const F=lines.reduce((a,x)=>a+x.F,0),O=lines.reduce((a,x)=>a+x.O,0),has=lines.some(x=>x.has),p=F?O/F*100:0,pass=lines.every(x=>!x.F||x.p>=25);
+  const cells=(f,g)=>ex.map(j=>`<td>${f(j)}</td><td>${g(j)}</td>`).join("");
+  const info=(a,b)=>`<div><span>${a}</span><b>${esc(b||"—")}</b></div>`;
+  return `<div class="a4"><div class="a4h">${img(d.assets.logo,"lg")}<h1>${esc(d.school)}</h1><p>ANNUAL PROGRESS REPORT · ${d.session}</p></div>
+   <div class="a4i">${info("Name",d.name)}${info("Student ID",d.code)}${info("Class",d.cls)}${info("Roll",d.roll)}${info("Guardian",d.guardian)}${info("Attendance",d.att&&d.att[0]?d.att[1]+" / "+d.att[0]+" days":"")}</div>
+   <table><tr><th rowspan="2">Subject</th>${ex.map(j=>`<th colspan="2">${["1st","2nd","3rd"][j]} Summative</th>`).join("")}<th colspan="2">Total</th><th rowspan="2">%</th><th rowspan="2">Grade</th></tr>
+   <tr>${ex.map(()=>"<th>FM</th><th>MO</th>").join("")}<th>FM</th><th>MO</th></tr>
+   ${lines.map(x=>`<tr><td>${esc(x.name)}</td>${cells(j=>x.f[j],j=>num(x.g[j]))}<td>${x.F}</td><td>${x.has?num(x.O):"—"}</td><td>${x.has?x.p.toFixed(1):"—"}</td><td>${x.has?grade(x.p):"—"}</td></tr>`).join("")}
+   <tr class="sum"><td>Total</td>${cells(j=>lines.reduce((a,x)=>a+x.f[j],0),j=>lines.some(x=>x.g[j]!==null)?num(lines.reduce((a,x)=>a+(x.g[j]||0),0)):"—")}<td>${F}</td><td>${has?num(O):"—"}</td><td>${has?p.toFixed(1):"—"}</td><td>${has?grade(p):"—"}</td></tr></table>
+   <div class="a4i">${info("Percentage",has?p.toFixed(1)+"%":"")}${info("Grade",has?grade(p):"")}${info("Class Rank",has?d.rank:"")}${info("Result",has?(pass?"PASSED":"NOT PASSED"):"")}</div>
+   <div class="scale">AA 90–100 · A+ 80–89 · A 60–79 · B+ 45–59 · B 35–44 · C 25–34 · D below 25</div>
+   <div class="signs"><div>${img(d.assets.tsign,"sg")}<span>Class Teacher</span></div><div><span>Guardian</span></div><div>${img(d.assets.psign,"sg")}<span>Principal</span></div></div></div>`;
+}
+function staffCard(id){
+  const x=M.list.find(x=>x.students.id===id),s=x.students;
+  const rows=M.subs.map(b=>{const f=[b.f1,b.f2,b.f3];return{name:b.name,f,g:[1,2,3].map(j=>{const v=M.got[b.id+id+j];return v===undefined?null:v==="AB"?0:v})}}).filter(r=>r.f.some(v=>v>0));
+  const total=i=>M.subs.reduce((a,b)=>a+[1,2,3].reduce((q,j)=>{const v=M.got[b.id+i+j];return q+(typeof v==="number"?v:0)},0),0);
+  const marked=M.list.filter(o=>M.subs.some(b=>[1,2,3].some(j=>M.got[b.id+o.students.id+j]!==undefined)));
+  return a4({school:me.member.school,assets,name:s.name_en,code:s.code,cls:clsName(),roll:x.roll,guardian:s.guardian_name,session:M.y,att:attCount[id],subjects:rows,rank:(1+marked.filter(o=>total(o.students.id)>total(id)+1e-9).length)+" / "+marked.length});
+}
+function printA4(el){
+  const box=document.createElement("div");box.id="printbox";box.innerHTML=el;document.body.appendChild(box);document.body.classList.add("a4print");
+  const done=()=>{document.body.classList.remove("a4print");box.remove();removeEventListener("afterprint",done)};
+  addEventListener("afterprint",done);setTimeout(print,300);
+}
+function shrink(file){
+  return new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(file);
+    i.onload=()=>{const k=Math.min(1,360/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);const d=c.toDataURL("image/png");d.length<=300000?ok(d):no()};
+    i.onerror=no;i.src=u});
+}
+const marksNoCard=marksHtml;
+marksHtml=function(){
+  if(mEx===4&&M&&!M.bad&&M.subs.length&&mCard&&M.list.some(x=>x.students.id===mCard))
+    return `<button type="button" class="chip dark noprint" id="mb">← ${t("mres")}</button>${staffCard(mCard)}<button type="button" class="btn" id="a4p">${t("print")}</button>`;
+  let h=marksNoCard();
+  if(!M||M.bad||!M.subs.length||mCard)return h;
+  if(mEx===4&&M.list.length)h+=`<button type="button" class="btn alt" id="a4all">${t("pall")}</button>`;
+  if(me.member.role==="principal")h+=`<details style="margin-top:16px"><summary>${t("art")}</summary><div class="s">${t("artnote")}</div>${["logo","psign","tsign"].map(k=>`<label>${t(k)}${k==="tsign"?" ("+esc(clsName())+")":""}</label>${img(assets[k],"prev")}<input type="file" accept="image/*" data-art="${k}">${assets[k]?`<button type="button" class="chip dark" data-rm="${k}">${t("rem")}</button>`:""}`).join("")}</details>`;
+  return h;
+};
+const wireNoCard=wireMarks;
+wireMarks=function(redraw){
+  wireNoCard(redraw);
+  if($("a4p"))$("a4p").onclick=()=>printA4(staffCard(mCard));
+  if($("a4all"))$("a4all").onclick=()=>printA4(M.list.map(x=>staffCard(x.students.id)).join(""));
+  const save=async(kind,data)=>{const {error}=await db.rpc("set_asset",{p_class:cls,p_kind:kind,p_data:data});if(error){$("mm").textContent=errText(error);return}mOpen=true;await loadAssets();redraw()};
+  document.querySelectorAll("[data-art]").forEach(i=>i.onchange=async()=>{if(!i.files[0])return;try{await save(i.dataset.art,await shrink(i.files[0]))}catch(e){$("mm").textContent=t("imgbad")}});
+  document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>save(b.dataset.rm,""));
+};
+const marksNoAssets=loadMarks;
+loadMarks=async function(){await marksNoAssets();await loadAssets()};
+const guardNoCard=renderGuardian;
+renderGuardian=function(){
+  guardNoCard();
+  if(grec)return;
+  document.querySelectorAll(".res").forEach((el,i)=>{const r=G.results[i];if(r.exam!==4)return;
+    const k=G.class||{},att=(G.attendance||[]).filter(a=>a.on_date.startsWith(String(r.session)));
+    const make=()=>a4({school:G.school,assets:G.assets||{},name:G.student.name_en,code:G.student.code,cls:k.session===r.session?k.name:"",roll:k.session===r.session?k.roll:"",guardian:G.guardian,session:r.session,att:[att.length,att.filter(a=>a.present).length],subjects:r.subjects,rank:r.rank+" / "+r.of});
+    el.innerHTML=`<summary>${EXM[3]} ${r.session}</summary>${make()}<button type="button" class="btn">${t("print")}</button>`;
+    el.querySelector("button").onclick=()=>printA4(make());
+  });
 };
 
 render();if(db)load();
