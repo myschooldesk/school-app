@@ -32,6 +32,15 @@ select{width:100%;height:52px;border:1px solid #D9D5CA;border-radius:12px;paddin
 .ok{color:#2F6B4F;font-weight:700;margin-top:12px}
 .s{font-size:13px;color:#6B7280}
 h2{font-size:17px}
+.tap{cursor:pointer}.bad{color:#8E2F2A;font-size:13px;font-weight:600}.big{font-size:30px;font-weight:700}.big.bad{font-size:30px}
+summary{font-weight:700;cursor:pointer;padding:4px 0}
+.chip.dark{color:#0E1B2F;border-color:#D9D5CA}
+.btn.alt{background:#fff;color:#0E1B2F;border:1px solid #0E1B2F;display:block;text-align:center;text-decoration:none;line-height:52px}
+.months{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px}
+.mo{border:1px solid #EAE6DC;border-radius:10px;padding:8px 4px;text-align:center;font-size:12px}.mo b{display:block;font-size:14px}
+.mo.g{background:#E7F1EC;color:#2F6B4F}.mo.r{background:#F7E9E7;color:#8E2F2A}.mo.y{background:#F6EEDC;color:#8A651B}
+.ck{display:flex;align-items:center;gap:10px;color:#111C2D;font-size:15px;padding:6px 0;margin:0}.ck input{width:22px;height:22px;flex:none}.ck b{margin-left:auto}
+@media print{header,.noprint,.chip{display:none!important}body{background:#fff}section{margin-top:0}.card{box-shadow:none}}
 </style>
 </head>
 <body>
@@ -113,8 +122,9 @@ async function load(){
   render();
 }
 async function loadRows(){
-  const r=await db.from("enrollments").select("roll,students(code,name_en,name_bn,guardian_name,phone)").eq("class_id",cls).eq("session",ses).order("roll");
+  const r=await db.from("enrollments").select("roll,students(id,code,name_en,name_bn,guardian_name,phone)").eq("class_id",cls).eq("session",ses).order("roll");
   rows=r.data||[];
+  await loadDues();
 }
 function renderOffice(){
   const next=rows.reduce((a,x)=>Math.max(a,x.roll),0)+1;
@@ -124,7 +134,7 @@ function renderOffice(){
     ${[["ne",'maxlength="80" autocapitalize="words"'],["nb",'maxlength="80"'],["gn",'maxlength="80"'],["ph",'type="tel" maxlength="15"'],["roll",`type="number" min="1" value="${next}"`]].map(([k,a])=>`<label for="${k}">${t(k)}</label><input id="${k}" ${a}>`).join("")}
     <button class="btn" id="ab">${t("admit")}</button><div class="msg" id="am" role="alert"></div>${lastId?`<div class="ok">${t("done")} ${esc(lastId)}</div>`:""}</form>
    <div class="card"><h2>${t("list2")} (${rows.length})</h2>${rows.map(x=>{const s=x.students||{};return`<div class="li"><div><b>${x.roll}. ${esc(lang==="bn"&&s.name_bn||s.name_en)}</b><div class="s">${esc([s.guardian_name,s.phone].filter(Boolean).join(" · "))}</div></div><span class="code">${esc(s.code)}</span></div>`}).join("")||`<div class="li">${t("empty")}</div>`}</div>`;
-  const pick=async()=>{lastId="";await loadRows();renderOffice()};
+  const pick=async()=>{lastId="";feeNote="";await loadRows();renderOffice()};
   $("se").onchange=e=>{ses=Number(e.target.value);pick()};
   document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cls=b.dataset.c;pick()});
   $("af").onsubmit=addStudent;
@@ -166,7 +176,171 @@ async function addSchool(ev){
   await load();
 }
 $("lang").onclick=()=>{lang=lang==="bn"?"en":"bn";try{localStorage.setItem("lang",lang)}catch(e){}render()};
-$("out").onclick=async()=>{await db.auth.signOut();me=null;schools=[];classes=[];rows=[];cls=null;lastId="";render()};
+$("out").onclick=async()=>{await db.auth.signOut();me=null;schools=[];classes=[];rows=[];cls=null;lastId="";stu=F=plan=rec=null;dues={};feeNote="";render()};
+
+/* ---------- ফি ---------- */
+Object.assign(T.bn,{fee:"ফি হিসাব",back:"তালিকায় ফিরুন",due:"বকেয়া",nodue:"কোনো বকেয়া নেই",thism:"চলতি মাসের ফি (১০ তারিখের মধ্যে দেয়)",take:"ফি গ্রহণ",amt:"গৃহীত অর্থ (₹)",pick:"কোন খাতে আগে জমা হবে (ঐচ্ছিক)",auto:"স্বয়ংক্রিয় সমন্বয়",after:"সমন্বয়ের পর বকেয়া",confirm:"জমা নিশ্চিত করুন",edit:"পরিবর্তন করুন",too_much:"অঙ্কটি মোট প্রদেয় ফি-র চেয়ে বেশি",bad_value:"সঠিক অঙ্ক দিন",not_allowed:"এই কাজের অনুমতি আপনার নেই",nofee:"এই শিক্ষার্থীর কোনো ফি ধার্য হয়নি। প্রিন্সিপাল আগে শ্রেণির ফি নির্ধারণ করুন।",items:"ফি-র বিবরণ",paid:"জমা",adv:"অগ্রিম",hist:"রসিদসমূহ",norec:"এখনও কোনো রসিদ নেই",rcpt:"অর্থপ্রাপ্তি রসিদ",rno:"রসিদ নং",date:"তারিখ",nm:"শিক্ষার্থী",sid:"স্টুডেন্ট আইডি",clsw:"শ্রেণি",rollw:"রোল",total:"মোট জমা",remain:"বর্তমান অবশিষ্ট বকেয়া",print:"প্রিন্ট / PDF",wa:"WhatsApp-এ পাঠান",remind:"অনুস্মারক পাঠান",nophone:"অভিভাবকের সঠিক মোবাইল নম্বর নেই",cancel:"রসিদ বাতিল করুন",reason:"বাতিলের কারণ",sure:"নিশ্চিত? আবার চাপুন",cancelled:"বাতিল",disc:"মাসিক ছাড় (₹)",saved:"সংরক্ষিত ✓",setfee:"শ্রেণির মাসিক ফি",cur:"বর্তমান ফি",unset:"নির্ধারিত হয়নি",mfee:"মাসিক ফি (₹)",from:"কোন মাস থেকে",apply:"ফি নির্ধারণ করুন",feehint:"যে মাসে কিছু টাকা জমা পড়েছে, সেই মাসের অঙ্ক বদলাবে না।",other:"অন্যান্য ফি (পরীক্ষা, ভর্তি ইত্যাদি)",otitle:"ফি-র নাম",oamt:"টাকার অঙ্ক (₹)",odue:"জমার শেষ তারিখ",oadd:"ফি যোগ করুন",count:"জন শিক্ষার্থীর জন্য প্রযোজ্য হয়েছে",tap:"ফি দেখতে নামের ওপর চাপুন",loading:"লোড হচ্ছে…"});
+Object.assign(T.en,{fee:"Fee Account",back:"Back to list",due:"Overdue",nodue:"No dues",thism:"This month's fee (payable by the 10th)",take:"Receive Fee",amt:"Amount received (₹)",pick:"Settle these first (optional)",auto:"Auto Adjust",after:"Overdue after adjustment",confirm:"Confirm Payment",edit:"Change",too_much:"Amount is more than the total fee payable",bad_value:"Enter a valid amount",not_allowed:"You do not have permission for this",nofee:"No fee has been charged yet. The principal must set the class fee first.",items:"Fee details",paid:"Paid",adv:"Advance",hist:"Receipts",norec:"No receipts yet",rcpt:"Payment Receipt",rno:"Receipt no.",date:"Date",nm:"Student",sid:"Student ID",clsw:"Class",rollw:"Roll",total:"Total paid",remain:"Current overdue balance",print:"Print / PDF",wa:"Send on WhatsApp",remind:"Send Reminder",nophone:"No valid guardian mobile number",cancel:"Cancel receipt",reason:"Reason for cancellation",sure:"Sure? Tap again",cancelled:"Cancelled",disc:"Monthly discount (₹)",saved:"Saved ✓",setfee:"Class monthly fee",cur:"Current fee",unset:"Not set",mfee:"Monthly fee (₹)",from:"Starting month",apply:"Set Fee",feehint:"A month with any payment keeps its old amount.",other:"Other fee (exam, admission etc.)",otitle:"Fee name",oamt:"Amount (₹)",odue:"Last date",oadd:"Add Fee",count:"students covered",tap:"Tap a name to see fees",loading:"Loading…"});
+const MN={bn:["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"],en:["January","February","March","April","May","June","July","August","September","October","November","December"]};
+let stu=null, F=null, plan=null, rec=null, classFee=null, dues={}, feeNote="";
+const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date());
+const inr=n=>"₹"+Number(n).toLocaleString(lang==="bn"?"bn-IN":"en-IN");
+const left=c=>c.amount-c.discount-c.paid;
+const overdue=list=>list.reduce((a,c)=>a+(c.due_date<today()?left(c):0),0);
+const cname=c=>c.month?MN[lang][c.month-1]+" "+c.session:c.title+" ("+c.session+")";
+const principal=()=>me.member.role==="principal";
+const errText=e=>{const k=["too_much","bad_value","not_allowed"].find(x=>String(e.message).includes(x));return k?t(k):t("net")+" ("+(e.code||"")+")"};
+async function every(make){let out=[];for(let i=0;;i+=1000){const r=await make().range(i,i+999);if(r.error)throw r.error;out=out.concat(r.data||[]);if((r.data||[]).length<1000)return out}}
+
+async function loadDues(){
+  dues={};classFee=null;
+  const ids=rows.map(x=>x.students&&x.students.id).filter(Boolean);
+  try{
+    if(ids.length)(await every(()=>db.from("charges").select("id,student_id,amount,discount,paid,due_date").in("student_id",ids).order("id"))).forEach(c=>{(dues[c.student_id]=dues[c.student_id]||[]).push(c)});
+    const f=await db.from("class_fees").select("amount").eq("class_id",cls).eq("session",ses);
+    classFee=f.data&&f.data[0]?f.data[0].amount:null;
+  }catch(e){dues=null}
+}
+async function loadFee(){
+  const id=stu.id;
+  try{
+    const [c,p,a,s]=await Promise.all([
+      every(()=>db.from("charges").select("id,session,month,title,amount,discount,paid,due_date").eq("student_id",id).order("id")),
+      every(()=>db.from("payments").select("id,receipt_no,amount,created_at,cancelled_at,cancel_reason").eq("student_id",id).order("created_at",{ascending:false})),
+      every(()=>db.from("allocations").select("payment_id,charge_id,amount").eq("student_id",id).order("payment_id")),
+      db.from("students").select("monthly_discount").eq("id",id)]);
+    if(!stu||stu.id!==id)return;
+    c.sort((x,y)=>x.due_date.localeCompare(y.due_date)||(x.month||99)-(y.month||99)||x.title.localeCompare(y.title)||x.id.localeCompare(y.id));
+    F={charges:c,payments:p,alloc:a,discount:s.data&&s.data[0]?s.data[0].monthly_discount:0};
+  }catch(e){F={error:errText(e)}}
+  render();
+}
+function openStudent(s,roll){stu={...s,roll};F=plan=rec=null;feeNote="";history.pushState({s:1},"");render();scrollTo(0,0);loadFee()}
+async function closeStudent(){stu=F=plan=rec=null;await loadDues();render()}
+addEventListener("popstate",()=>{if(!me||!stu)return;if(rec){rec=null;history.pushState({s:1},"");render()}else closeStudent()});
+
+const baseOffice=renderOffice;
+renderOffice=function(){
+  if(stu){renderStudent();return}
+  baseOffice();
+  const list=$("view").lastElementChild;
+  list.insertAdjacentHTML("afterbegin",`<div class="s" style="float:right">${t("tap")}</div>`);
+  list.querySelectorAll(".li").forEach((el,i)=>{
+    const x=rows[i];if(!x||!x.students)return;
+    if(dues){const d=overdue(dues[x.students.id]||[]);if(d>0)el.firstElementChild.insertAdjacentHTML("beforeend",`<div class="bad">${t("due")} ${inr(d)}</div>`)}
+    el.classList.add("tap");el.tabIndex=0;el.onclick=()=>openStudent(x.students,x.roll);
+  });
+  if(!principal())return;
+  const m=ses===Y?Number(today().slice(5,7)):1;
+  list.insertAdjacentHTML("beforebegin",`<details class="card" id="fc"><summary>${t("setfee")}</summary>
+    <div class="s">${t("cur")}: ${classFee===null?t("unset"):inr(classFee)}</div>
+    <form id="ff"><label for="fa">${t("mfee")}</label><input id="fa" type="number" min="0" inputmode="numeric">
+    <label for="fm">${t("from")}</label><select id="fm">${MN[lang].map((n,i)=>`<option value="${i+1}" ${i+1===m?"selected":""}>${n}</option>`).join("")}</select>
+    <button class="btn">${t("apply")}</button><div class="s">${t("feehint")}</div></form>
+    <form id="of"><h2 style="margin-top:22px">${t("other")}</h2><label for="ot">${t("otitle")}</label><input id="ot" maxlength="60">
+    <label for="oa">${t("oamt")}</label><input id="oa" type="number" min="1" inputmode="numeric">
+    <label for="od">${t("odue")}</label><input id="od" type="date">
+    <button class="btn">${t("oadd")}</button></form><div class="msg" id="fmsg" role="alert">${esc(feeNote)}</div></details>`);
+  if(feeNote)$("fc").open=true;
+  const run=async(form,fn,args)=>{
+    const b=form.querySelector("button");b.disabled=true;
+    const {data,error}=await db.rpc(fn,args);
+    if(error){b.disabled=false;$("fmsg").textContent=errText(error);return}
+    feeNote=data+" "+t("count");await loadDues();renderOffice();
+  };
+  $("ff").onsubmit=e=>{e.preventDefault();const v=$("fa").value;if(v===""||!Number.isInteger(+v)||+v<0){$("fmsg").textContent=t("bad_value");return}
+    run(e.target,"set_class_fee",{p_class:cls,p_session:ses,p_amount:+v,p_from:+$("fm").value})};
+  $("of").onsubmit=e=>{e.preventDefault();const n=$("ot").value.trim(),a=+$("oa").value,d=$("od").value;
+    if(!n||!d||!Number.isInteger(a)||a<1){$("fmsg").textContent=t("bad_value");return}
+    run(e.target,"add_class_charge",{p_class:cls,p_session:ses,p_title:n,p_amount:a,p_due:d})};
+};
+
+function allocate(amount,sel){
+  let rest=amount;const out=[];
+  F.charges.filter(c=>left(c)>0).sort((a,b)=>sel.includes(b.id)-sel.includes(a.id)).forEach(c=>{
+    if(rest<=0)return;const x=Math.min(rest,left(c));rest-=x;out.push({c,x});});
+  return {out,rest};
+}
+function waLink(text){
+  let p=String(stu.phone||"").replace(/\D/g,"").replace(/^0/,"");
+  if(p.length===10)p="91"+p;
+  return p.length===12&&p.startsWith("91")?"https://wa.me/"+p+"?text="+encodeURIComponent(text):"";
+}
+const waButton=(text,label)=>waLink(text)?`<a class="btn alt" target="_blank" rel="noopener" href="${esc(waLink(text))}">${label}</a>`:`<div class="s">${t("nophone")}</div>`;
+const clsName=()=>(classes.find(c=>c.id===cls)||{}).name||"";
+const sname=()=>lang==="bn"&&stu.name_bn||stu.name_en;
+
+function renderStudent(){
+  if(rec){renderReceipt();return}
+  const top=`<div class="card"><button type="button" class="chip dark" id="bk">← ${t("back")}</button>
+    <h2 style="margin-top:12px">${esc(sname())}</h2><div class="s">${t("clsw")} ${esc(clsName())} · ${t("rollw")} ${stu.roll} · <span class="code">${esc(stu.code)}</span></div></div>`;
+  const wire=()=>{$("bk").onclick=()=>history.back()};
+  if(!F||F.error){$("view").innerHTML=top+`<div class="card">${F?esc(F.error):t("loading")}</div>`;wire();return}
+  const open=F.charges.filter(c=>left(c)>0), od=overdue(F.charges), now=today();
+  const cur=open.filter(c=>c.month&&c.due_date.slice(0,7)===now.slice(0,7)&&c.due_date>=now).reduce((a,c)=>a+left(c),0);
+  const months=MN[lang].map((n,i)=>{const c=F.charges.find(c=>c.session===ses&&c.month===i+1);
+    const k=!c?"":left(c)===0?"g":c.due_date<now?"r":c.paid?"y":"n";
+    return `<div class="mo ${k}">${lang==="bn"?n:n.slice(0,3)}<b>${c?(left(c)===0?"✓":inr(left(c))):"–"}</b></div>`}).join("");
+  let pay="";
+  if(plan){
+    pay=`<div class="card"><h2>${t("auto")} — ${inr(plan.amount)}</h2>${plan.res.out.map(o=>`<div class="li"><div>${esc(cname(o.c))}${o.c.due_date>now&&o.c.month?` <span class="s">(${t("adv")})</span>`:""}<div class="s">${t("paid")} ${inr(o.x)}${left(o.c)-o.x?" · "+t("due")+" "+inr(left(o.c)-o.x):""}</div></div><b>${left(o.c)===o.x?"✓":""}</b></div>`).join("")}
+      <div class="li"><b>${t("after")}</b><b>${inr(od-plan.res.out.reduce((a,o)=>a+(o.c.due_date<now?o.x:0),0))}</b></div>
+      <button class="btn" id="cf">${t("confirm")}</button><button class="btn alt" id="ed">${t("edit")}</button><div class="msg" id="cm" role="alert"></div></div>`;
+  }else if(open.length){
+    pay=`<form class="card" id="rf"><h2>${t("take")}</h2><label for="am_">${t("amt")}</label><input id="am_" type="number" min="1" inputmode="numeric">
+      <details><summary class="s">${t("pick")}</summary>${open.map(c=>`<label class="ck"><input type="checkbox" value="${esc(c.id)}"><span>${esc(cname(c))}</span><b>${inr(left(c))}</b></label>`).join("")}</details>
+      <button class="btn">${t("auto")}</button><div class="msg" id="rm" role="alert"></div></form>`;
+  }
+  $("view").innerHTML=top+(F.charges.length?`<div class="card"><div class="s">${t("due")}</div><div class="big ${od?"bad":""}">${od?inr(od):t("nodue")}</div>
+      ${cur?`<div class="s">${t("thism")}: <b>${inr(cur)}</b></div>`:""}<div class="months">${months}</div>
+      ${od?waButton(`${me.member.school}: ${sname()} (${stu.code}) - ${t("due")} ${inr(od)}`,t("remind")):""}</div>`:`<div class="card">${t("nofee")}</div>`)
+    +pay
+    +(principal()?`<form class="card" id="df"><label for="dc">${t("disc")}</label><input id="dc" type="number" min="0" inputmode="numeric" value="${F.discount}"><button class="btn alt">${t("save")}</button><div class="msg" id="dm" role="alert">${esc(feeNote)}</div></form>`:"")
+    +`<div class="card"><h2>${t("hist")}</h2>${F.payments.map(p=>`<div class="li tap" data-r="${esc(p.id)}" tabindex="0"><div><b>${esc(p.receipt_no)}</b><div class="s">${new Date(p.created_at).toLocaleDateString("en-GB",{timeZone:"Asia/Kolkata"})}${p.cancelled_at?` · <span class="bad">${t("cancelled")}</span>`:""}</div></div><b>${inr(p.amount)}</b></div>`).join("")||`<div class="li">${t("norec")}</div>`}</div>`;
+  wire();feeNote="";
+  document.querySelectorAll("[data-r]").forEach(el=>el.onclick=()=>{rec=el.dataset.r;render();scrollTo(0,0)});
+  if($("rf"))$("rf").onsubmit=e=>{e.preventDefault();
+    const amount=Number($("am_").value),sel=[...e.target.querySelectorAll(":checked")].map(x=>x.value);
+    if(!Number.isInteger(amount)||amount<1){$("rm").textContent=t("bad_value");return}
+    const res=allocate(amount,sel);if(res.rest>0){$("rm").textContent=t("too_much");return}
+    plan={amount,sel,res,key:crypto.randomUUID()};render()};
+  if($("ed"))$("ed").onclick=()=>{plan=null;render()};
+  if($("cf"))$("cf").onclick=async()=>{
+    $("cf").disabled=$("ed").disabled=true;
+    const {data,error}=await db.rpc("receive_payment",{p_student:stu.id,p_amount:plan.amount,p_charges:plan.sel,p_key:plan.key});
+    if(error){$("cf").disabled=$("ed").disabled=false;$("cm").textContent=errText(error);return}
+    plan=null;F=null;rec=data;render();scrollTo(0,0);await loadFee()};
+  if($("df"))$("df").onsubmit=async e=>{e.preventDefault();const v=$("dc").value;
+    if(v===""||!Number.isInteger(+v)||+v<0){$("dm").textContent=t("bad_value");return}
+    const {error}=await db.rpc("set_monthly_discount",{p_student:stu.id,p_amount:+v});
+    if(error){$("dm").textContent=errText(error);return}
+    feeNote=t("saved");plan=null;await loadFee()};
+}
+function renderReceipt(){
+  const p=F&&!F.error&&F.payments.find(x=>x.id===rec);
+  const back=`<button type="button" class="chip dark noprint" id="rb">← ${t("fee")}</button>`;
+  if(!p){$("view").innerHTML=`<div class="card">${back}<p style="margin-top:12px">${F&&F.error?esc(F.error):t("loading")}</p></div>`;$("rb").onclick=()=>{rec=null;render()};return}
+  const lines=F.alloc.filter(a=>a.payment_id===p.id).map(a=>[cname(F.charges.find(c=>c.id===a.charge_id)||{title:""}),a.amount]);
+  const od=overdue(F.charges), date=new Date(p.created_at).toLocaleDateString("en-GB",{timeZone:"Asia/Kolkata"});
+  const row=(a,b)=>`<div class="li"><span>${a}</span><b>${b}</b></div>`;
+  $("view").innerHTML=`<div class="card" id="receipt">${back}
+    <h2 style="text-align:center;margin-top:14px">${esc(me.member.school)}</h2><div class="s" style="text-align:center">${t("rcpt")}${p.cancelled_at?` — <span class="bad">${t("cancelled")}: ${esc(p.cancel_reason)}</span>`:""}</div>
+    ${row(t("rno"),esc(p.receipt_no))}${row(t("date"),date)}${row(t("nm"),esc(sname()))}${row(t("sid"),esc(stu.code))}${row(t("clsw")+" · "+t("rollw"),esc(clsName())+" · "+stu.roll)}
+    ${lines.map(l=>row(esc(l[0]),inr(l[1]))).join("")}${row("<b>"+t("total")+"</b>",inr(p.amount))}${row(t("remain"),inr(od))}</div>
+    ${p.cancelled_at?"":`<div class="card noprint"><button class="btn" id="pr">${t("print")}</button>${waButton(`${me.member.school}\n${t("rcpt")} ${p.receipt_no} (${date})\n${sname()} (${stu.code})\n${t("total")}: ${inr(p.amount)}\n${t("remain")}: ${inr(od)}`,t("wa"))}</div>`}
+    ${principal()&&!p.cancelled_at?`<details class="card noprint"><summary>${t("cancel")}</summary><label for="cr">${t("reason")}</label><input id="cr" maxlength="120"><button class="btn alt" id="cx">${t("cancel")}</button><div class="msg" id="xm" role="alert"></div></details>`:""}`;
+  $("rb").onclick=()=>{rec=null;render()};
+  if($("pr"))$("pr").onclick=()=>print();
+  let armed=false;
+  if($("cx"))$("cx").onclick=async()=>{
+    if(!$("cr").value.trim()){$("xm").textContent=t("reason");return}
+    if(!armed){armed=true;$("cx").textContent=t("sure");return}
+    $("cx").disabled=true;
+    const {error}=await db.rpc("cancel_payment",{p_id:p.id,p_reason:$("cr").value.trim()});
+    if(error){$("cx").disabled=false;$("xm").textContent=errText(error);return}
+    await loadFee()};
+}
+
 render();if(db)load();
 </script>
 </body>
