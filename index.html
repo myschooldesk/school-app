@@ -45,6 +45,7 @@ summary{font-weight:700;cursor:pointer;padding:4px 0}
 textarea{width:100%;border:1px solid #D9D5CA;border-radius:12px;padding:12px 14px;font:inherit;background:#fff}
 .note{border-top:1px solid #EAE6DC;padding:12px 0;margin-top:8px}.note p{white-space:pre-wrap;margin-top:6px}.acts{display:flex;gap:8px;margin-top:10px}a.chip{text-decoration:none}
 h2.day{margin-top:16px;color:#8A651B}.days{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.att{display:flex;justify-content:space-between;width:100%;border:1px solid #EAE6DC;background:#E7F1EC;border-radius:12px;padding:14px;margin-top:8px;font:inherit;text-align:left}.att b{color:#2F6B4F}.att.no{background:#F7E9E7}.att.no b{color:#8E2F2A}
 </style>
 </head>
 <body>
@@ -138,7 +139,7 @@ function renderOffice(){
     ${[["ne",'maxlength="80" autocapitalize="words"'],["nb",'maxlength="80"'],["gn",'maxlength="80"'],["ph",'type="tel" maxlength="15"'],["roll",`type="number" min="1" value="${next}"`]].map(([k,a])=>`<label for="${k}">${t(k)}</label><input id="${k}" ${a}>`).join("")}
     <button class="btn" id="ab">${t("admit")}</button><div class="msg" id="am" role="alert"></div>${lastId?`<div class="ok">${t("done")} ${esc(lastId)}</div>`:""}</form>
    <div class="card"><h2>${t("list2")} (${rows.length})</h2>${rows.map(x=>{const s=x.students||{};return`<div class="li"><div><b>${x.roll}. ${esc(lang==="bn"&&s.name_bn||s.name_en)}</b><div class="s">${esc([s.guardian_name,s.phone].filter(Boolean).join(" · "))}</div></div><span class="code">${esc(s.code)}</span></div>`}).join("")||`<div class="li">${t("empty")}</div>`}</div>`;
-  const pick=async()=>{lastId="";feeNote="";await loadRows();await loadRoutine();renderOffice()};
+  const pick=async()=>{lastId="";feeNote="";await loadRows();await loadRoutine();aNote="";await loadAtt();renderOffice()};
   $("se").onchange=e=>{ses=Number(e.target.value);pick()};
   document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cls=b.dataset.c;pick()});
   $("af").onsubmit=addStudent;
@@ -180,7 +181,7 @@ async function addSchool(ev){
   await load();
 }
 $("lang").onclick=()=>{lang=lang==="bn"?"en":"bn";try{localStorage.setItem("lang",lang)}catch(e){}render()};
-$("out").onclick=async()=>{await db.auth.signOut();me=null;schools=[];classes=[];rows=[];cls=null;lastId="";stu=F=plan=rec=null;dues={};feeNote="";notices=[];nOpen=false;routine=[];rOpen=false;rKind="class";render()};
+$("out").onclick=async()=>{await db.auth.signOut();me=null;schools=[];classes=[];rows=[];cls=null;lastId="";stu=F=plan=rec=null;dues={};feeNote="";notices=[];nOpen=false;routine=[];rOpen=false;rKind="class";A=null;aDate=today();aOpen=tOpen=false;aNote="";teachers=[];tLinks=[];render()};
 
 /* ---------- ফি ---------- */
 Object.assign(T.bn,{fee:"ফি হিসাব",back:"তালিকায় ফিরুন",due:"বকেয়া",nodue:"কোনো বকেয়া নেই",thism:"চলতি মাসের ফি (১০ তারিখের মধ্যে দেয়)",take:"ফি গ্রহণ",amt:"গৃহীত অর্থ (₹)",pick:"কোন খাতে আগে জমা হবে (ঐচ্ছিক)",auto:"স্বয়ংক্রিয় সমন্বয়",after:"সমন্বয়ের পর বকেয়া",confirm:"জমা নিশ্চিত করুন",edit:"পরিবর্তন করুন",too_much:"অঙ্কটি মোট প্রদেয় ফি-র চেয়ে বেশি",bad_value:"সঠিক অঙ্ক দিন",not_allowed:"এই কাজের অনুমতি আপনার নেই",nofee:"এই শিক্ষার্থীর কোনো ফি ধার্য হয়নি। প্রিন্সিপাল আগে শ্রেণির ফি নির্ধারণ করুন।",items:"ফি-র বিবরণ",paid:"জমা",adv:"অগ্রিম",hist:"রসিদসমূহ",norec:"এখনও কোনো রসিদ নেই",rcpt:"অর্থপ্রাপ্তি রসিদ",rno:"রসিদ নং",date:"তারিখ",nm:"শিক্ষার্থী",sid:"স্টুডেন্ট আইডি",clsw:"শ্রেণি",rollw:"রোল",total:"মোট জমা",remain:"বর্তমান অবশিষ্ট বকেয়া",print:"প্রিন্ট / PDF",wa:"WhatsApp-এ পাঠান",remind:"অনুস্মারক পাঠান",nophone:"অভিভাবকের সঠিক মোবাইল নম্বর নেই",cancel:"রসিদ বাতিল করুন",reason:"বাতিলের কারণ",sure:"নিশ্চিত? আবার চাপুন",cancelled:"বাতিল",disc:"মাসিক ছাড় (₹)",saved:"সংরক্ষিত ✓",setfee:"শ্রেণির মাসিক ফি",cur:"বর্তমান ফি",unset:"নির্ধারিত হয়নি",mfee:"মাসিক ফি (₹)",from:"কোন মাস থেকে",apply:"ফি নির্ধারণ করুন",feehint:"যে মাসে কিছু টাকা জমা পড়েছে, সেই মাসের অঙ্ক বদলাবে না।",other:"অন্যান্য ফি (পরীক্ষা, ভর্তি ইত্যাদি)",otitle:"ফি-র নাম",oamt:"টাকার অঙ্ক (₹)",odue:"জমার শেষ তারিখ",oadd:"ফি যোগ করুন",count:"জন শিক্ষার্থীর জন্য প্রযোজ্য হয়েছে",tap:"ফি দেখতে নামের ওপর চাপুন",loading:"লোড হচ্ছে…"});
@@ -509,6 +510,103 @@ renderGuardian=function(){
   if(grec)return;
   const list=G.routine||[];if(!list.length)return;
   $("view").lastElementChild.insertAdjacentHTML("beforebegin",["class","exam"].filter(k=>list.some(x=>x.kind===k)).map(k=>`<details class="card"><summary>${t("r"+k)}</summary>${routineHtml(list,k,false)}</details>`).join(""));
+};
+
+/* ---------- শিক্ষক ও হাজিরা ---------- */
+Object.assign(T.bn,{att:"হাজিরা",adate:"তারিখ",ahint:"সবাই প্রথমে উপস্থিত ধরা আছে। যে আসেনি তার নামে চাপুন।",pr:"উপস্থিত",ab_:"অনুপস্থিত",asave:"হাজিরা সংরক্ষণ করুন",aold:"আগে নেওয়া হয়েছে",too_old:"৭ দিনের বেশি পুরনো হাজিরা শুধু অফিস বদলাতে পারে",tch:"শিক্ষক ও শ্রেণি",tnone:"কোনো শিক্ষক যুক্ত করা হয়নি",noclass:"আপনাকে এখনও কোনো শ্রেণি দেওয়া হয়নি। প্রিন্সিপালকে জানান।",staff:"কর্মী যুক্ত করুন",role:"পদ",rp:"প্রিন্সিপাল",ro:"অফিস কর্মী",rte:"শিক্ষক",sn:"নাম",se_:"ইমেল",thisM:"এই মাসে উপস্থিতি",abdates:"অনুপস্থিত ছিল"});
+Object.assign(T.en,{att:"Attendance",adate:"Date",ahint:"Everyone starts as present. Tap the name of anyone absent.",pr:"Present",ab_:"Absent",asave:"Save Attendance",aold:"Already taken",too_old:"Only the office can change attendance older than 7 days",tch:"Teachers and classes",tnone:"No teacher added",noclass:"No class has been assigned to you yet. Ask the principal.",staff:"Add Staff",role:"Role",rp:"Principal",ro:"Office staff",rte:"Teacher",sn:"Name",se_:"Email",thisM:"Attendance this month",abdates:"Absent on"});
+let aDate=today(), A=null, aOpen=false, aNote="", teachers=[], tLinks=[], tOpen=false;
+async function loadAtt(){
+  A=null;if(!cls)return;
+  const [e,a]=await Promise.all([
+    db.from("enrollments").select("roll,students(id,name_en,name_bn,status)").eq("class_id",cls).eq("session",Number(aDate.slice(0,4))).order("roll"),
+    db.from("attendance").select("student_id,present").eq("class_id",cls).eq("on_date",aDate)]);
+  const list=(e.data||[]).filter(x=>x.students&&x.students.status!=="left");
+  A={list,taken:!!(a.data||[]).length,absent:new Set((a.data||[]).filter(x=>!x.present).map(x=>x.student_id)),error:e.error||a.error};
+}
+function attHtml(){
+  if(!A)return"";
+  return `<label for="ad">${t("adate")}</label><input id="ad" type="date" value="${aDate}" max="${today()}">
+    <div class="s" style="margin-top:8px">${t("ahint")}${A.taken?` <b>(${t("aold")})</b>`:""}</div>
+    ${A.list.map(x=>{const s=x.students,no=A.absent.has(s.id);return`<button type="button" class="att ${no?"no":""}" data-a="${esc(s.id)}"><span>${x.roll}. ${esc(lang==="bn"&&s.name_bn||s.name_en)}</span><b>${no?t("ab_"):t("pr")}</b></button>`}).join("")||`<div class="li">${t("empty")}</div>`}
+    ${A.list.length?`<button type="button" class="btn" id="as">${t("asave")}</button>`:""}<div class="msg" id="amsg" role="alert">${A.error?t("net"):esc(aNote)}</div>`;
+}
+function wireAtt(redraw){
+  if(!$("ad"))return;
+  $("ad").onchange=async e=>{aDate=e.target.value||today();aNote="";await loadAtt();redraw()};
+  document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const id=b.dataset.a,no=!A.absent.has(id);no?A.absent.add(id):A.absent.delete(id);b.classList.toggle("no",no);b.querySelector("b").textContent=no?t("ab_"):t("pr");$("amsg").textContent=""});
+  if($("as"))$("as").onclick=async()=>{$("as").disabled=true;
+    const {error}=await db.rpc("save_attendance",{p_class:cls,p_date:aDate,p_absent:[...A.absent]});
+    if(error){$("as").disabled=false;$("amsg").textContent=String(error.message).includes("too_old")?t("too_old"):errText(error);return}
+    aNote=t("saved")+" · "+t("pr")+" "+(A.list.length-A.absent.size)+" · "+t("ab_")+" "+A.absent.size;await loadAtt();redraw()};
+}
+async function loadTeachers(){
+  const [m,l]=await Promise.all([db.from("members").select("user_id,school_id,full_name").eq("role","teacher").order("full_name"),db.from("teacher_classes").select("user_id,class_id")]);
+  teachers=m.data||[];tLinks=l.data||[];
+}
+const officeNoAtt=renderOffice;
+renderOffice=function(){
+  officeNoAtt();
+  if(stu)return;
+  $("rc").insertAdjacentHTML("afterend",`<details class="card" id="atc" ${aOpen?"open":""}><summary>${t("att")} — ${t("clsw")} ${esc(clsName())}</summary>${attHtml()}</details>`
+    +(principal()?`<details class="card" id="tc" ${tOpen?"open":""}><summary>${t("tch")} (${teachers.length})</summary>${teachers.map((m,i)=>`<div class="note"><b>${esc(m.full_name)}</b><div class="chips">${classes.map(c=>`<button type="button" data-ti="${i}" data-tc="${esc(c.id)}" class="${tLinks.some(l=>l.user_id===m.user_id&&l.class_id===c.id)?"on":""}">${esc(c.name)}</button>`).join("")}</div></div>`).join("")||`<div class="s">${t("tnone")}</div>`}<div class="msg" id="tmsg"></div></details>`:""));
+  $("atc").ontoggle=()=>aOpen=$("atc").open;
+  wireAtt(()=>{aOpen=true;renderOffice()});
+  if($("tc"))$("tc").ontoggle=()=>tOpen=$("tc").open;
+  document.querySelectorAll("[data-tc]").forEach(b=>b.onclick=async()=>{
+    const m=teachers[b.dataset.ti],class_id=b.dataset.tc,on=b.classList.contains("on");b.disabled=true;
+    const {error}=on?await db.from("teacher_classes").delete().eq("user_id",m.user_id).eq("class_id",class_id):await db.from("teacher_classes").insert({user_id:m.user_id,class_id,school_id:m.school_id});
+    if(error){b.disabled=false;$("tmsg").textContent=errText(error);return}
+    tOpen=true;await loadTeachers();renderOffice()});
+};
+async function loadClassData(){await loadAtt();await loadNotices();await loadRoutine()}
+function renderTeacher(){
+  head(me.member.school,me.member.name);
+  if(!classes.length){$("view").innerHTML=`<div class="card">${t("noclass")}</div>`;return}
+  $("view").innerHTML=`<div class="card"><div class="chips" style="margin-top:0">${classes.map(c=>`<button type="button" data-c="${esc(c.id)}" class="${c.id===cls?"on":""}">${esc(c.name)}</button>`).join("")}</div></div>
+    <div class="card"><h2>${t("att")}</h2>${attHtml()}</div>
+    <details class="card"><summary>${t("rclass")}</summary>${routineHtml(routine,"class",false)}</details>
+    <details class="card"><summary>${t("rexam")}</summary>${routineHtml(routine,"exam",false)}</details>
+    <details class="card"><summary>${t("ntc")} (${notices.length})</summary>${notices.map(n=>nItem(n)+"</div>").join("")||`<div class="s">${t("nnone")}</div>`}</details>`;
+  document.querySelectorAll("[data-c]").forEach(b=>b.onclick=async()=>{cls=b.dataset.c;aNote="";await loadClassData();renderTeacher()});
+  wireAtt(renderTeacher);
+}
+const loadNoAtt=load;
+load=async function(){
+  await loadNoAtt();
+  const role=me&&me.member&&me.member.role;
+  if(role==="teacher"){
+    const [c,l]=await Promise.all([db.from("classes").select("id,name,sort").order("sort"),db.from("teacher_classes").select("class_id")]);
+    classes=(c.data||[]).filter(c=>(l.data||[]).some(x=>x.class_id===c.id));
+    if(!classes.some(c=>c.id===cls))cls=classes[0]?classes[0].id:null;
+    if(cls)await loadClassData();render();
+  }else if(role==="principal"||role==="office"){await loadAtt();await loadTeachers();render()}
+};
+const renderNoAtt=render;
+render=function(){
+  if(me&&me.member&&me.member.role==="teacher"){head(me.member.school,me.member.name);renderTeacher();return}
+  renderNoAtt();
+  if(!me||!me.super||!$("pf"))return;
+  $("pf").querySelector("h2").textContent=t("staff");
+  document.querySelector('label[for="pn"]').textContent=t("sn");
+  document.querySelector('label[for="pe"]').textContent=t("se_");
+  $("pn").insertAdjacentHTML("beforebegin","");
+  document.querySelector('label[for="pn"]').insertAdjacentHTML("beforebegin",`<label for="pr_">${t("role")}</label><select id="pr_"><option value="principal">${t("rp")}</option><option value="office">${t("ro")}</option><option value="teacher">${t("rte")}</option></select>`);
+  $("pf").onsubmit=async e=>{e.preventDefault();
+    const name=$("pn").value.trim(),email=$("pe").value.trim();
+    if(!name||!email){$("pm").textContent=t("fill");return}
+    $("pb").disabled=true;
+    const {error}=await db.rpc("add_staff",{p_school:$("ps").value,p_email:email,p_name:name,p_role:$("pr_").value});
+    $("pb").disabled=false;
+    const k=error&&["no_user","is_super","has_school"].find(x=>String(error.message).includes(x));
+    $("pm").textContent=error?(k?t(k):errText(error)):t("added")+" ✓"};
+};
+const guardNoAtt=renderGuardian;
+renderGuardian=function(){
+  guardNoAtt();
+  const list=G.attendance||[];if(grec||!list.length)return;
+  const month=list.filter(x=>x.on_date.slice(0,7)===today().slice(0,7)),no=list.filter(x=>!x.present).slice(0,30);
+  $("view").lastElementChild.insertAdjacentHTML("beforebegin",`<details class="card"><summary>${t("att")}</summary><div class="s">${t("thisM")}</div><div class="big">${month.filter(x=>x.present).length} / ${month.length}</div>${no.length?`<div class="s">${t("abdates")}: ${no.map(x=>nDay(x.on_date)).join(", ")}</div>`:""}</details>`);
 };
 
 render();if(db)load();
