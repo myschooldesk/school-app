@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0E1B2F">
+<title>School App</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,'Hind Siliguri',sans-serif;background:#FAF9F6;color:#111C2D;font-size:16px}
+main{max-width:480px;margin:0 auto;min-height:100vh}
+header{background:#0E1B2F;color:#fff;padding:26px 22px 56px}
+header .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+header h1{font-size:24px;margin-top:14px}
+header p{color:#B89452;font-size:14px;margin-top:2px}
+.chip{background:none;border:1px solid #47536A;color:#fff;border-radius:99px;padding:8px 14px;font:inherit;font-size:13px}
+section{padding:0 18px;margin-top:-34px;padding-bottom:30px}
+.card{background:#fff;border:1px solid #EAE6DC;border-radius:16px;padding:18px;box-shadow:0 8px 24px rgba(14,27,47,.07);margin-bottom:14px}
+label{display:block;font-size:14px;color:#6B7280;margin:10px 0 6px}
+input{width:100%;height:52px;border:1px solid #D9D5CA;border-radius:12px;padding:0 14px;font:inherit;background:#fff}
+input:focus{outline:2px solid #B89452;border-color:transparent}
+.btn{width:100%;height:54px;border:0;border-radius:12px;background:#0E1B2F;color:#fff;font:inherit;font-weight:600;font-size:17px;margin-top:16px}
+.btn:disabled{opacity:.5}
+.msg{color:#8E2F2A;font-size:14px;margin-top:12px;min-height:1em}
+.li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #EAE6DC}
+.li:last-child{border:0}
+.code{font-weight:700;color:#8A651B}
+h2{font-size:17px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="top"><button class="chip" id="lang"></button><button class="chip" id="out" hidden></button></div>
+  <h1 id="title"></h1><p id="sub"></p>
+</header>
+<section id="view"></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const URL_ = "https://osjibxvkypmrdbrrvvbp.supabase.co";
+const KEY = "sb_publishable_bLT--XXaiYj57gqQIrjFyg_bv7Y89Pk";
+const T = {
+ bn:{lang:"English",out:"বের হন",title:"স্কুল ম্যানেজমেন্ট",sub:"আপনার অ্যাকাউন্টে প্রবেশ করুন",email:"ইমেল",pass:"পাসওয়ার্ড",login:"লগইন",wait:"অপেক্ষা করুন…",bad:"ইমেল বা পাসওয়ার্ড ঠিক নয়",net:"সংযোগ হচ্ছে না। ইন্টারনেট দেখে আবার চেষ্টা করুন।",
+  admin:"সুপার অ্যাডমিন",add:"নতুন বিদ্যালয় যোগ করুন",sname:"বিদ্যালয়ের নাম",scode:"স্কুল কোড (৩–৫টি ইংরেজি অক্ষর)",saddr:"ঠিকানা",save:"সংরক্ষণ করুন",list:"বিদ্যালয়সমূহ",none:"এখনও কোনো বিদ্যালয় যোগ করা হয়নি",need:"নাম ও ৩–৫ অক্ষরের কোড দিন",dup:"এই কোড আগে ব্যবহার হয়েছে",noacc:"এই অ্যাকাউন্টের সঙ্গে কোনো বিদ্যালয় যুক্ত নেই"},
+ en:{lang:"বাংলা",out:"Sign out",title:"School Management",sub:"Sign in to your account",email:"Email",pass:"Password",login:"Sign In",wait:"Please wait…",bad:"Incorrect email or password",net:"Could not connect. Check your internet and try again.",
+  admin:"Super Admin",add:"Add a New School",sname:"School name",scode:"School code (3–5 English letters)",saddr:"Address",save:"Save",list:"Schools",none:"No school added yet",need:"Enter a name and a 3–5 letter code",dup:"This code is already in use",noacc:"No school is linked to this account"}
+};
+let lang="bn"; try{lang=localStorage.getItem("lang")||"bn"}catch(e){}
+let me=null, schools=[];
+const $=id=>document.getElementById(id), t=k=>T[lang][k];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const db=window.supabase?window.supabase.createClient(URL_,KEY):null;
+
+function head(title,sub){
+  document.documentElement.lang=lang;
+  $("lang").textContent=t("lang");$("out").textContent=t("out");$("out").hidden=!me;
+  $("title").textContent=title;$("sub").textContent=sub;
+}
+function render(){
+  if(!me){
+    head(t("title"),t("sub"));
+    $("view").innerHTML=`<form class="card" id="f"><label for="e">${t("email")}</label><input id="e" type="email" autocomplete="username" required>
+      <label for="p">${t("pass")}</label><input id="p" type="password" autocomplete="current-password" required>
+      <button class="btn" id="b">${t("login")}</button><div class="msg" id="m" role="alert">${db?"":t("net")}</div></form>`;
+    $("f").onsubmit=login;return;
+  }
+  if(me.super){
+    head(t("admin"),t("title"));
+    $("view").innerHTML=`<form class="card" id="f"><h2>${t("add")}</h2>
+      <label for="n">${t("sname")}</label><input id="n" maxlength="120">
+      <label for="c">${t("scode")}</label><input id="c" maxlength="5" autocapitalize="characters">
+      <label for="a">${t("saddr")}</label><input id="a" maxlength="200">
+      <button class="btn" id="b">${t("save")}</button><div class="msg" id="m" role="alert"></div></form>
+      <div class="card"><h2>${t("list")}</h2>${schools.map(s=>`<div class="li"><div><b>${esc(s.name)}</b><div style="font-size:13px;color:#6B7280">${esc(s.address)}</div></div><span class="code">${esc(s.code)}</span></div>`).join("")||`<div class="li">${t("none")}</div>`}</div>`;
+    $("f").onsubmit=addSchool;return;
+  }
+  const m=me.member;
+  head(m?m.school:t("title"),m?m.name:"");
+  $("view").innerHTML=`<div class="card">${m?esc(m.role)+" · "+esc(m.code):t("noacc")}</div>`;
+}
+async function load(){
+  const {data:{session}}=await db.auth.getSession();
+  if(!session){me=null;render();return}
+  const {data,error}=await db.rpc("whoami");
+  if(error){me=null;render();$("m").textContent=t("net")+" ("+(error.code||"")+")";return}
+  me=data;
+  if(me.super){const r=await db.from("schools").select("name,code,address").order("created_at");schools=r.data||[]}
+  render();
+}
+async function login(ev){
+  ev.preventDefault();if(!db)return;
+  $("b").disabled=true;$("m").textContent=t("wait");
+  const {error}=await db.auth.signInWithPassword({email:$("e").value.trim(),password:$("p").value});
+  if(error){$("b").disabled=false;$("m").textContent=error.status===400?t("bad"):t("net");return}
+  await load();
+}
+async function addSchool(ev){
+  ev.preventDefault();
+  const name=$("n").value.trim(),code=$("c").value.trim().toUpperCase(),address=$("a").value.trim();
+  if(!name||!/^[A-Z]{3,5}$/.test(code)){$("m").textContent=t("need");return}
+  $("b").disabled=true;
+  const {error}=await db.from("schools").insert({name,code,address});
+  if(error){$("b").disabled=false;$("m").textContent=error.code==="23505"?t("dup"):t("net")+" ("+(error.code||"")+")";return}
+  await load();
+}
+$("lang").onclick=()=>{lang=lang==="bn"?"en":"bn";try{localStorage.setItem("lang",lang)}catch(e){}render()};
+$("out").onclick=async()=>{await db.auth.signOut();me=null;schools=[];render()};
+render();if(db)load();
+</script>
+</body>
+</html>
