@@ -41,6 +41,7 @@ summary{font-weight:700;cursor:pointer;padding:4px 0}
 .mo.g{background:#E7F1EC;color:#2F6B4F}.mo.r{background:#F7E9E7;color:#8E2F2A}.mo.y{background:#F6EEDC;color:#8A651B}
 .ck{display:flex;align-items:center;gap:10px;color:#111C2D;font-size:15px;padding:6px 0;margin:0}.ck input{width:22px;height:22px;flex:none}.ck b{margin-left:auto}
 @media print{header,.noprint,.chip{display:none!important}body{background:#fff}section{margin-top:0}.card{box-shadow:none}}
+.tabs{display:flex;gap:8px;padding:8px}.tabs button{flex:1;height:44px;border:0;border-radius:10px;background:none;font:inherit;font-weight:600}.tabs button.on{background:#0E1B2F;color:#fff}
 </style>
 </head>
 <body>
@@ -340,6 +341,77 @@ function renderReceipt(){
     if(error){$("cx").disabled=false;$("xm").textContent=errText(error);return}
     await loadFee()};
 }
+
+/* ---------- অভিভাবক ---------- */
+Object.assign(T.bn,{gtab:"অভিভাবক",stab:"স্কুল কর্মী",gsub:"সন্তানের ফি-র হিসাব দেখুন",pin:"PIN (৬ সংখ্যা)",see:"দেখুন",gbad:"আইডি বা PIN ঠিক নয়",glock:"অনেকবার ভুল হয়েছে। ১৫ মিনিট পরে চেষ্টা করুন।",pcard:"অভিভাবকের লগইন",pmake:"নতুন PIN তৈরি করুন",pnote:"নতুন PIN তৈরি করলে আগের PIN বাতিল হয়। এই PIN একবারই দেখানো হবে।",psend:"WhatsApp-এ আইডি ও PIN পাঠান",link2:"লিংক"});
+Object.assign(T.en,{gtab:"Guardian",stab:"School Staff",gsub:"View your child's fee account",pin:"PIN (6 digits)",see:"View",gbad:"Incorrect ID or PIN",glock:"Too many wrong tries. Try again after 15 minutes.",pcard:"Guardian login",pmake:"Create new PIN",pnote:"A new PIN cancels the old one. It is shown only once.",psend:"Send ID and PIN on WhatsApp",link2:"Link"});
+let G=null, gmode=!!S_, grec=null, pinNew=null;
+try{gmode=localStorage.getItem("who")?localStorage.getItem("who")==="g":!!S_}catch(e){}
+
+const baseStudent=renderStudent;
+renderStudent=function(){
+  baseStudent();
+  if(rec||!F||F.error)return;
+  const pin=pinNew&&pinNew.id===stu.id?pinNew.pin:"";
+  const url=location.origin+location.pathname+"?s="+me.member.code;
+  $("view").lastElementChild.insertAdjacentHTML("beforebegin",`<div class="card"><h2>${t("pcard")}</h2><div class="s">${t("pnote")}</div>
+    ${pin?`<div class="big">${pin}</div>${waButton(`${me.member.school}\n${t("link2")}: ${url}\n${t("sid")}: ${stu.code}\nPIN: ${pin}`,t("psend"))}`:""}
+    <button type="button" class="btn alt" id="mp">${t("pmake")}</button><div class="msg" id="pinm" role="alert"></div></div>`);
+  $("mp").onclick=async()=>{$("mp").disabled=true;const id=stu.id;
+    const {data,error}=await db.rpc("make_pin",{p_student:id});
+    if(error){$("mp").disabled=false;$("pinm").textContent=errText(error);return}
+    pinNew={id,pin:data};render()};
+};
+
+const baseRender=render;
+render=function(){
+  if(me){baseRender();return}
+  if(G){renderGuardian();return}
+  if(!gmode){baseRender()}else{
+    head(brand||t("title"),t("gsub"));
+    let last="";try{last=localStorage.getItem("sid")||""}catch(e){}
+    $("view").innerHTML=`<form class="card" id="gf"><label for="gi">${t("sid")}</label><input id="gi" autocapitalize="characters" autocomplete="username" value="${esc(last)}" required>
+      <label for="gp">${t("pin")}</label><input id="gp" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required>
+      <button class="btn" id="gb">${t("see")}</button><div class="msg" id="gm" role="alert">${db?"":t("net")}</div></form>`;
+    $("gf").onsubmit=guardianLogin;
+  }
+  $("view").insertAdjacentHTML("afterbegin",`<div class="card tabs"><button type="button" data-w="g" class="${gmode?"on":""}">${t("gtab")}</button><button type="button" data-w="s" class="${gmode?"":"on"}">${t("stab")}</button></div>`);
+  document.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{gmode=b.dataset.w==="g";try{localStorage.setItem("who",b.dataset.w)}catch(e){}render()});
+};
+async function guardianLogin(ev){
+  ev.preventDefault();if(!db)return;
+  const code=$("gi").value.trim().toUpperCase(),pin=$("gp").value.trim();
+  $("gb").disabled=true;$("gm").textContent=t("wait");
+  const {data,error}=await db.rpc("guardian_view",{p_code:code,p_pin:pin});
+  if(error||!data||data.error){$("gb").disabled=false;$("gm").textContent=error||!data?t("net"):data.error==="locked"?t("glock"):t("gbad");return}
+  G=data;grec=null;try{localStorage.setItem("sid",code)}catch(e){}render();scrollTo(0,0);
+}
+function renderGuardian(){
+  const s=G.student,k=G.class||{},name=lang==="bn"&&s.name_bn||s.name_en;
+  head(G.school,name);$("out").hidden=false;
+  const day=d=>new Date(d).toLocaleDateString("en-GB",{timeZone:"Asia/Kolkata"});
+  const row=(a,b)=>`<div class="li"><span>${a}</span><b>${b}</b></div>`;
+  const od=overdue(G.charges),now=today();
+  const p=grec&&G.payments.find(x=>x.id===grec);
+  if(p){
+    $("view").innerHTML=`<div class="card"><button type="button" class="chip dark noprint" id="gr">← ${t("fee")}</button>
+      <h2 style="text-align:center;margin-top:14px">${esc(G.school)}</h2><div class="s" style="text-align:center">${t("rcpt")}${p.cancelled_at?` — <span class="bad">${t("cancelled")}</span>`:""}</div>
+      ${row(t("rno"),esc(p.receipt_no))}${row(t("date"),day(p.created_at))}${row(t("nm"),esc(name))}${row(t("sid"),esc(s.code))}
+      ${G.alloc.filter(a=>a.payment_id===p.id).map(a=>row(esc(cname(G.charges.find(c=>c.id===a.charge_id)||{title:""})),inr(a.amount))).join("")}${row("<b>"+t("total")+"</b>",inr(p.amount))}${row(t("remain"),inr(od))}</div>
+      ${p.cancelled_at?"":`<div class="card noprint"><button class="btn" id="gpr">${t("print")}</button></div>`}`;
+    $("gr").onclick=()=>{grec=null;render()};if($("gpr"))$("gpr").onclick=()=>print();return;
+  }
+  const cur=G.charges.filter(c=>c.month&&c.due_date.slice(0,7)===now.slice(0,7)&&c.due_date>=now).reduce((a,c)=>a+left(c),0);
+  const months=MN[lang].map((n,i)=>{const c=G.charges.find(c=>c.session===k.session&&c.month===i+1);
+    const cl=!c?"":left(c)===0?"g":c.due_date<now?"r":c.paid?"y":"n";
+    return `<div class="mo ${cl}">${lang==="bn"?n:n.slice(0,3)}<b>${c?(left(c)===0?"✓":inr(left(c))):"–"}</b></div>`}).join("");
+  $("view").innerHTML=`<div class="card"><div class="s">${t("clsw")} ${esc(k.name)} · ${t("rollw")} ${esc(k.roll)} · ${t("session")} ${esc(k.session)}</div><span class="code">${esc(s.code)}</span></div>
+    <div class="card"><div class="s">${t("due")}</div><div class="big ${od?"bad":""}">${od?inr(od):t("nodue")}</div>${cur?`<div class="s">${t("thism")}: <b>${inr(cur)}</b></div>`:""}<div class="months">${months}</div></div>
+    <div class="card"><h2>${t("hist")}</h2>${G.payments.map(p=>`<div class="li tap" data-g="${esc(p.id)}" tabindex="0"><div><b>${esc(p.receipt_no)}</b><div class="s">${day(p.created_at)}${p.cancelled_at?` · <span class="bad">${t("cancelled")}</span>`:""}</div></div><b>${inr(p.amount)}</b></div>`).join("")||`<div class="li">${t("norec")}</div>`}</div>`;
+  document.querySelectorAll("[data-g]").forEach(el=>el.onclick=()=>{grec=el.dataset.g;render();scrollTo(0,0)});
+}
+const baseOut=$("out").onclick;
+$("out").onclick=()=>{pinNew=null;if(G){G=grec=null;render()}else baseOut()};
 
 render();if(db)load();
 </script>
