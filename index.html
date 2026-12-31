@@ -42,6 +42,8 @@ summary{font-weight:700;cursor:pointer;padding:4px 0}
 .ck{display:flex;align-items:center;gap:10px;color:#111C2D;font-size:15px;padding:6px 0;margin:0}.ck input{width:22px;height:22px;flex:none}.ck b{margin-left:auto}
 @media print{header,.noprint,.chip{display:none!important}body{background:#fff}section{margin-top:0}.card{box-shadow:none}}
 .tabs{display:flex;gap:8px;padding:8px}.tabs button{flex:1;height:44px;border:0;border-radius:10px;background:none;font:inherit;font-weight:600}.tabs button.on{background:#0E1B2F;color:#fff}
+textarea{width:100%;border:1px solid #D9D5CA;border-radius:12px;padding:12px 14px;font:inherit;background:#fff}
+.note{border-top:1px solid #EAE6DC;padding:12px 0;margin-top:8px}.note p{white-space:pre-wrap;margin-top:6px}.acts{display:flex;gap:8px;margin-top:10px}a.chip{text-decoration:none}
 </style>
 </head>
 <body>
@@ -118,7 +120,7 @@ async function load(){
   else if(me.member&&["principal","office"].includes(me.member.role)){
     const r=await db.from("classes").select("id,name,sort").order("sort");classes=r.data||[];
     if(!classes.some(c=>c.id===cls))cls=classes[0]&&classes[0].id;
-    await loadRows();
+    await loadRows();await loadNotices();
   }
   render();
 }
@@ -177,7 +179,7 @@ async function addSchool(ev){
   await load();
 }
 $("lang").onclick=()=>{lang=lang==="bn"?"en":"bn";try{localStorage.setItem("lang",lang)}catch(e){}render()};
-$("out").onclick=async()=>{await db.auth.signOut();me=null;schools=[];classes=[];rows=[];cls=null;lastId="";stu=F=plan=rec=null;dues={};feeNote="";render()};
+$("out").onclick=async()=>{await db.auth.signOut();me=null;schools=[];classes=[];rows=[];cls=null;lastId="";stu=F=plan=rec=null;dues={};feeNote="";notices=[];nOpen=false;render()};
 
 /* ---------- ফি ---------- */
 Object.assign(T.bn,{fee:"ফি হিসাব",back:"তালিকায় ফিরুন",due:"বকেয়া",nodue:"কোনো বকেয়া নেই",thism:"চলতি মাসের ফি (১০ তারিখের মধ্যে দেয়)",take:"ফি গ্রহণ",amt:"গৃহীত অর্থ (₹)",pick:"কোন খাতে আগে জমা হবে (ঐচ্ছিক)",auto:"স্বয়ংক্রিয় সমন্বয়",after:"সমন্বয়ের পর বকেয়া",confirm:"জমা নিশ্চিত করুন",edit:"পরিবর্তন করুন",too_much:"অঙ্কটি মোট প্রদেয় ফি-র চেয়ে বেশি",bad_value:"সঠিক অঙ্ক দিন",not_allowed:"এই কাজের অনুমতি আপনার নেই",nofee:"এই শিক্ষার্থীর কোনো ফি ধার্য হয়নি। প্রিন্সিপাল আগে শ্রেণির ফি নির্ধারণ করুন।",items:"ফি-র বিবরণ",paid:"জমা",adv:"অগ্রিম",hist:"রসিদসমূহ",norec:"এখনও কোনো রসিদ নেই",rcpt:"অর্থপ্রাপ্তি রসিদ",rno:"রসিদ নং",date:"তারিখ",nm:"শিক্ষার্থী",sid:"স্টুডেন্ট আইডি",clsw:"শ্রেণি",rollw:"রোল",total:"মোট জমা",remain:"বর্তমান অবশিষ্ট বকেয়া",print:"প্রিন্ট / PDF",wa:"WhatsApp-এ পাঠান",remind:"অনুস্মারক পাঠান",nophone:"অভিভাবকের সঠিক মোবাইল নম্বর নেই",cancel:"রসিদ বাতিল করুন",reason:"বাতিলের কারণ",sure:"নিশ্চিত? আবার চাপুন",cancelled:"বাতিল",disc:"মাসিক ছাড় (₹)",saved:"সংরক্ষিত ✓",setfee:"শ্রেণির মাসিক ফি",cur:"বর্তমান ফি",unset:"নির্ধারিত হয়নি",mfee:"মাসিক ফি (₹)",from:"কোন মাস থেকে",apply:"ফি নির্ধারণ করুন",feehint:"যে মাসে কিছু টাকা জমা পড়েছে, সেই মাসের অঙ্ক বদলাবে না।",other:"অন্যান্য ফি (পরীক্ষা, ভর্তি ইত্যাদি)",otitle:"ফি-র নাম",oamt:"টাকার অঙ্ক (₹)",odue:"জমার শেষ তারিখ",oadd:"ফি যোগ করুন",count:"জন শিক্ষার্থীর জন্য প্রযোজ্য হয়েছে",tap:"ফি দেখতে নামের ওপর চাপুন",loading:"লোড হচ্ছে…"});
@@ -412,6 +414,47 @@ function renderGuardian(){
 }
 const baseOut=$("out").onclick;
 $("out").onclick=()=>{pinNew=null;if(G){G=grec=null;render()}else baseOut()};
+
+/* ---------- নোটিশ ---------- */
+Object.assign(T.bn,{ntc:"নোটিশ",ntitle:"শিরোনাম",nbody:"বিবরণ",nfor:"কাদের জন্য",nall:"সকল শ্রেণি",npost:"নোটিশ প্রকাশ করুন",nshare:"WhatsApp-এ পাঠান",ndel:"মুছুন",nnone:"কোনো নোটিশ নেই",nneed:"শিরোনাম লিখুন"});
+Object.assign(T.en,{ntc:"Notices",ntitle:"Title",nbody:"Details",nfor:"For",nall:"All classes",npost:"Publish Notice",nshare:"Share on WhatsApp",ndel:"Delete",nnone:"No notices",nneed:"Enter a title"});
+let notices=[], nOpen=false;
+const nDay=d=>new Date(d).toLocaleDateString("en-GB",{timeZone:"Asia/Kolkata"});
+const nItem=(n,extra)=>`<div class="note"><b>${esc(n.title)}</b><div class="s">${nDay(n.created_at)}${extra||""}</div><p>${esc(n.body)}</p>`;
+async function loadNotices(){
+  const r=await db.from("notices").select("id,class_id,title,body,created_at").order("created_at",{ascending:false}).limit(30);
+  notices=r.error?[]:r.data||[];
+}
+const officeNoNotice=renderOffice;
+renderOffice=function(){
+  officeNoNotice();
+  if(stu)return;
+  $("view").insertAdjacentHTML("afterbegin",`<details class="card" id="nc" ${nOpen?"open":""}><summary>${t("ntc")} (${notices.length})</summary>
+    <form id="nf"><label for="nt">${t("ntitle")}</label><input id="nt" maxlength="120">
+    <label for="nb_">${t("nbody")}</label><textarea id="nb_" rows="4" maxlength="2000"></textarea>
+    <label for="nk">${t("nfor")}</label><select id="nk"><option value="">${t("nall")}</option>${classes.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select>
+    <button class="btn">${t("npost")}</button><div class="msg" id="nm" role="alert"></div></form>
+    ${notices.map(n=>{const c=classes.find(c=>c.id===n.class_id);return nItem(n," · "+esc(c?c.name:t("nall")))+`<div class="acts"><a class="chip dark" target="_blank" rel="noopener" href="${esc("https://wa.me/?text="+encodeURIComponent(me.member.school+"\n"+t("ntc")+": "+n.title+"\n"+n.body))}">${t("nshare")}</a><button type="button" class="chip dark" data-nd="${esc(n.id)}">${t("ndel")}</button></div></div>`}).join("")||`<div class="s">${t("nnone")}</div>`}</details>`);
+  $("nc").ontoggle=()=>nOpen=$("nc").open;
+  const again=async()=>{await loadNotices();renderOffice()};
+  $("nf").onsubmit=async e=>{e.preventDefault();
+    const title=$("nt").value.trim();if(!title){$("nm").textContent=t("nneed");return}
+    const b=e.target.querySelector("button");b.disabled=true;
+    const {data:sc,error:e1}=await db.from("classes").select("school_id").eq("id",cls);
+    const {error}=e1?{error:e1}:await db.from("notices").insert({school_id:sc[0].school_id,class_id:$("nk").value||null,title,body:$("nb_").value.trim()});
+    if(error){b.disabled=false;$("nm").textContent=errText(error);return}
+    nOpen=true;await again()};
+  document.querySelectorAll("[data-nd]").forEach(b=>b.onclick=async()=>{
+    if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent=t("sure");return}
+    b.disabled=true;const {error}=await db.from("notices").delete().eq("id",b.dataset.nd);
+    if(error){$("nm").textContent=errText(error);return}await again()});
+};
+const guardNoNotice=renderGuardian;
+renderGuardian=function(){
+  guardNoNotice();
+  if(grec||!(G.notices||[]).length)return;
+  $("view").firstElementChild.insertAdjacentHTML("afterend",`<div class="card"><h2>${t("ntc")}</h2>${G.notices.map(n=>nItem(n)+"</div>").join("")}</div>`);
+};
 
 render();if(db)load();
 </script>
