@@ -5319,6 +5319,36 @@ KABX.ownerReady.then(ok=>{if(ok&&!canEdit)enterOwnerMode()});
           await put(a.data,a.local||{})}catch(x){msg("এই ফাইল থেকে ডেটা পড়া গেল না।")}};
       });
     }
+    /* ভর্তি তালিকা → ফলাফল (রোল মিলিয়ে; কোনো ছাত্র বা নম্বর মোছা হয় না) */
+    const warn=[];
+    try{
+      const [cs,es]=await Promise.all([db.from("classes").select("id,name").eq("school_id",school),db.from("enrollments").select("roll,session,class_id,students(name_en,status)").eq("school_id",school)]);
+      if(cs.error||es.error)throw cs.error||es.error;
+      const CK={LKG:"lkg",UKG:"ukg",I:"1",II:"2",III:"3",IV:"4",V:"5"},four=["Bengali","English","Mathematics","Arabic"],five=[...four,"Chaturanga"];
+      let meta={};try{meta=JSON.parse(have.__meta__||"{}")}catch(e){}
+      const years=new Set([String(meta.activeYear||"2026"),...(meta.sessions||[]).map(String)]);
+      const groups={};
+      es.data.forEach(e=>{const c=cs.data.find(c=>c.id===e.class_id),ck=c&&CK[c.name],y=String(e.session);if(ck&&years.has(y)&&e.students)(groups[y+"__"+ck]=groups[y+"__"+ck]||[]).push(e)});
+      const next={};
+      for(const [full,list] of Object.entries(groups)){
+        const [y,ck]=full.split("__"),key=have[full]?full:(y==="2026"&&have[ck]?ck:full);
+        const o=have[key]?JSON.parse(have[key]):{students:[],full:[20,30,0],subjects:ck==="lkg"||ck==="2"?four:five};
+        o.students=o.students||[];let changed=false;
+        for(const e of list){
+          const name=e.students.name_en.trim(),left=e.students.status==="left",x=o.students.find(s=>Number(s.r)===e.roll);
+          if(!x){if(!left){o.students.push({r:e.roll,n:name,m:(o.subjects||five).map(()=>[null,null,null]),st:"active"});changed=true}continue}
+          if(String(x.n).trim().toLowerCase()!==name.toLowerCase()){
+            if((x.m||[]).some(m=>(m||[]).some(v=>v!==null&&v!==""))){warn.push(ck.toUpperCase()+" রোল "+e.roll+": ভর্তিতে "+name+", ফলাফলে "+x.n);continue}
+            x.n=name;changed=true}
+          if(left&&x.st!=="left"){x.st="left";changed=true}
+        }
+        if(changed){o.students.sort((a,b)=>a.r-b.r);next[key]=JSON.stringify(o)}
+      }
+      const ch=Object.entries(next).map(([k,v])=>({k,v,rev:revs[k]||0}));
+      if(ch.length){await save(ch);Object.assign(have,next)}
+    }catch(e){warn.push("ভর্তি তালিকা মেলানো যায়নি। রিফ্রেশ করুন।")}
+    if(warn.length){const d=document.createElement("div");d.style.cssText="position:fixed;left:8px;right:8px;top:8px;z-index:9999;background:#F6EEDC;color:#4a3608;border:1px solid #B89452;border-radius:12px;padding:12px;font:13px sans-serif;max-height:40vh;overflow:auto";
+      d.innerHTML=warn.map(w=>"<div>"+w.replace(/</g,"&lt;")+"</div>").join("")+'<button style="margin-top:8px;padding:6px 14px">ঠিক আছে</button>';d.querySelector("button").onclick=()=>d.remove();document.body.appendChild(d)}
     let saved=false;
     addEventListener("beforeunload",e=>{if(saved)e.stopImmediatePropagation()},true);
     window.claude={use:async what=>{
