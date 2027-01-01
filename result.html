@@ -5326,13 +5326,15 @@ KABX.ownerReady.then(ok=>{if(ok&&!canEdit)enterOwnerMode()});
       if(cs.error||es.error)throw cs.error||es.error;
       const CK={LKG:"lkg",UKG:"ukg",I:"1",II:"2",III:"3",IV:"4",V:"5"},four=["Bengali","English","Mathematics","Arabic"],five=[...four,"Chaturanga"];
       let meta={};try{meta=JSON.parse(have.__meta__||"{}")}catch(e){}
-      const years=new Set([String(meta.activeYear||"2026"),...(meta.sessions||[]).map(String)]);
+      const years=new Set([String(meta.activeYear||"2026"),...(meta.sessions||[]).map(String),...es.data.filter(e=>e.session>=2026).map(e=>String(e.session))]);
       const groups={};
       es.data.forEach(e=>{const c=cs.data.find(c=>c.id===e.class_id),ck=c&&CK[c.name],y=String(e.session);if(ck&&years.has(y)&&e.students)(groups[y+"__"+ck]=groups[y+"__"+ck]||[]).push(e)});
       const next={};
-      for(const [full,list] of Object.entries(groups)){
+      for(const [full,list] of Object.entries(groups).sort()){
         const [y,ck]=full.split("__"),key=have[full]?full:(y==="2026"&&have[ck]?ck:full);
-        const o=have[key]?JSON.parse(have[key]):{students:[],full:[20,30,0],subjects:ck==="lkg"||ck==="2"?four:five};
+        /* নতুন বছরে আগের বছরের বিষয় ও পূর্ণমান বসে */
+        const prev=next[(y-1)+"__"+ck]||have[(y-1)+"__"+ck]||(y==="2027"?have[ck]:""),p=prev?JSON.parse(prev):null;
+        const o=have[key]?JSON.parse(have[key]):{students:[],full:(p&&p.full)||[20,30,0],subjects:(p&&p.subjects)||(ck==="lkg"||ck==="2"?four:five),...(p&&p.fm?{fm:p.fm}:{})};
         o.students=o.students||[];let changed=false;
         for(const e of list){
           const name=e.students.name_en.trim(),left=e.students.status==="left",x=o.students.find(s=>Number(s.r)===e.roll);
@@ -5344,6 +5346,8 @@ KABX.ownerReady.then(ok=>{if(ok&&!canEdit)enterOwnerMode()});
         }
         if(changed){o.students.sort((a,b)=>a.r-b.r);next[key]=JSON.stringify(o)}
       }
+      const list_=[...years].sort(),active=list_[list_.length-1],m2=JSON.stringify({activeYear:active,sessions:list_});
+      if((list_.length>1||meta.activeYear)&&have.__meta__!==m2)next.__meta__=m2;
       const ch=Object.entries(next).map(([k,v])=>({k,v,rev:revs[k]||0}));
       if(ch.length){await save(ch);Object.assign(have,next)}
     }catch(e){warn.push("ভর্তি তালিকা মেলানো যায়নি। রিফ্রেশ করুন।")}
