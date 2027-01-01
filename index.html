@@ -60,6 +60,7 @@ img.prev{display:block;max-height:60px;margin-bottom:6px}input[type=file]{paddin
 @media print{@page{size:A4;margin:10mm}body.a4print{background:#fff}body.a4print>main{display:none}body.a4print #printbox{display:block}#printbox *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #printbox .a4{margin:0;padding:8mm;font-size:13px;min-height:270mm;break-after:page}#printbox .a4:last-child{break-after:auto}#printbox h1{font-size:26px}#printbox img.lg{height:90px}#printbox table{font-size:12px;margin:12px 0}#printbox th,#printbox td{padding:8px 3px}#printbox .scale{font-size:11px}#printbox .signs{margin-top:70px}#printbox .signs img{max-height:60px}}
 button,summary,a{touch-action:manipulation}button:active{opacity:.6}#busy{position:fixed;top:0;left:0;height:3px;width:0;background:#B89452;z-index:9999}#busy.on{width:80%;transition:width 1.5s ease-out}
+.mrow select{width:130px;flex:none}
 </style>
 </head>
 <body>
@@ -195,7 +196,7 @@ async function addSchool(ev){
   await load();
 }
 $("lang").onclick=()=>{lang=lang==="bn"?"en":"bn";try{localStorage.setItem("lang",lang)}catch(e){}render()};
-$("out").onclick=async()=>{await db.auth.signOut();me=null;schools=[];classes=[];rows=[];cls=null;lastId="";stu=F=plan=rec=null;dues={};feeNote="";notices=[];nOpen=false;routine=[];rOpen=false;rKind="class";A=null;aDate=today();aOpen=tOpen=false;aNote="";teachers=[];tLinks=[];M=null;mEx=1;mSub=mCard=mSes=null;mLock=true;mOpen=false;mNote="";render()};
+$("out").onclick=async()=>{await db.auth.signOut();me=null;schools=[];classes=[];rows=[];cls=null;lastId="";stu=F=plan=rec=null;dues={};feeNote="";notices=[];nOpen=false;routine=[];rOpen=false;rKind="class";A=null;aDate=today();aOpen=tOpen=false;aNote="";teachers=[];tLinks=[];P=null;pOpen=false;pNote="";pFrom=null;M=null;mEx=1;mSub=mCard=mSes=null;mLock=true;mOpen=false;mNote="";render()};
 
 /* ---------- ফি ---------- */
 Object.assign(T.bn,{fee:"ফি হিসাব",back:"তালিকায় ফিরুন",due:"বকেয়া",nodue:"কোনো বকেয়া নেই",thism:"চলতি মাসের ফি (১০ তারিখের মধ্যে দেয়)",take:"ফি গ্রহণ",amt:"গৃহীত অর্থ (₹)",pick:"কোন খাতে আগে জমা হবে (ঐচ্ছিক)",auto:"স্বয়ংক্রিয় সমন্বয়",after:"সমন্বয়ের পর বকেয়া",confirm:"জমা নিশ্চিত করুন",edit:"পরিবর্তন করুন",too_much:"অঙ্কটি মোট প্রদেয় ফি-র চেয়ে বেশি",bad_value:"সঠিক অঙ্ক দিন",not_allowed:"এই কাজের অনুমতি আপনার নেই",nofee:"এই শিক্ষার্থীর কোনো ফি ধার্য হয়নি। প্রিন্সিপাল আগে শ্রেণির ফি নির্ধারণ করুন।",items:"ফি-র বিবরণ",paid:"জমা",adv:"অগ্রিম",hist:"রসিদসমূহ",norec:"এখনও কোনো রসিদ নেই",rcpt:"অর্থপ্রাপ্তি রসিদ",rno:"রসিদ নং",date:"তারিখ",nm:"শিক্ষার্থী",sid:"স্টুডেন্ট আইডি",clsw:"শ্রেণি",rollw:"রোল",total:"মোট জমা",remain:"বর্তমান অবশিষ্ট বকেয়া",print:"প্রিন্ট / PDF",wa:"WhatsApp-এ পাঠান",remind:"অনুস্মারক পাঠান",nophone:"অভিভাবকের সঠিক মোবাইল নম্বর নেই",cancel:"রসিদ বাতিল করুন",reason:"বাতিলের কারণ",sure:"নিশ্চিত? আবার চাপুন",cancelled:"বাতিল",disc:"মাসিক ছাড় (₹)",saved:"সংরক্ষিত ✓",setfee:"শ্রেণির মাসিক ফি",cur:"বর্তমান ফি",unset:"নির্ধারিত হয়নি",mfee:"মাসিক ফি (₹)",from:"কোন মাস থেকে",apply:"ফি নির্ধারণ করুন",feehint:"যে মাসে কিছু টাকা জমা পড়েছে, সেই মাসের অঙ্ক বদলাবে না।",other:"অন্যান্য ফি (পরীক্ষা, ভর্তি ইত্যাদি)",otitle:"ফি-র নাম",oamt:"টাকার অঙ্ক (₹)",odue:"জমার শেষ তারিখ",oadd:"ফি যোগ করুন",count:"জন শিক্ষার্থীর জন্য প্রযোজ্য হয়েছে",tap:"ফি দেখতে নামের ওপর চাপুন",loading:"লোড হচ্ছে…"});
@@ -844,6 +845,66 @@ const bar=document.createElement("div");bar.id="busy";document.body.appendChild(
 let busy=0;const rawFetch=window.fetch.bind(window);
 window.fetch=(...a)=>{busy++;bar.className="on";return rawFetch(...a).finally(()=>{if(--busy<1)bar.className=""})};
 document.addEventListener("click",e=>{const b=e.target.closest(".chips button[data-c]");if(b){[...b.parentNode.children].forEach(x=>x.classList.toggle("on",x===b))}},true);
+
+/* ---------- প্রোমোশন ---------- */
+Object.assign(T.bn,{prm:"প্রোমোশন (পরের বছরে তোলা)",pfrom:"কোন বছর থেকে",pload:"ছাত্রতালিকা দেখুন",pp:"প্রমোটেড",ph:"হোল্ড",pl:"লেফট",pout:"পাস আউট",pgo:"প্রোমোশন নিশ্চিত করুন",pnote:"Final Result-এর র‍্যাঙ্ক অনুযায়ী নতুন রোল বসবে। এটি আর ফেরানো যায় না।",pnone:"এই বছরে কোনো ছাত্র নেই",pdone:"প্রোমোশন সম্পন্ন। এবার নতুন বছরের শ্রেণি ফি নির্ধারণ করুন।",already:"এই ছাত্রদের আগেই প্রমোট করা হয়েছে",changed:"ছাত্রতালিকা বদলেছে। আবার দেখুন।",pmarks:"নতুন বছরে আগে থেকেই নম্বর বসানো আছে, তাই প্রোমোশন করা যাবে না।",nomarks:"নম্বর নেই"});
+Object.assign(T.en,{prm:"Promotion (to next year)",pfrom:"From which year",pload:"Show students",pp:"Promoted",ph:"Hold",pl:"Left",pout:"Passed out",pgo:"Confirm Promotion",pnote:"New rolls follow the Final Result rank. This cannot be undone.",pnone:"No students in this year",pdone:"Promotion complete. Now set the class fees for the new year.",already:"These students were already promoted",changed:"The student list changed. Load it again.",pmarks:"Marks already exist in the new year, so promotion is blocked.",nomarks:"no marks"});
+const CORDER=["LKG","UKG","I","II","III","IV","V"],CKEY={LKG:"lkg",UKG:"ukg",I:"1",II:"2",III:"3",IV:"4",V:"5"};
+let P=null,pOpen=false,pNote="",pFrom=null;
+async function loadPromo(){
+  const from=pFrom||Y-1;
+  const [e,m,sc]=await Promise.all([
+    every(()=>db.from("enrollments").select("roll,class_id,school_id,students(id,name_en,status)").eq("session",from).order("class_id").order("roll")),
+    db.from("module_data").select("key,value"),
+    db.from("enrollments").select("student_id").eq("session",from+1)]);
+  const data={};(m.data||[]).forEach(x=>data[x.key]=x.value);
+  const done=new Set((sc.data||[]).map(x=>x.student_id));
+  const pct=(ck,roll,name)=>{const j=data[from+"__"+ck]||(from===2026?data[ck]:"");if(!j)return null;const d=JSON.parse(j);
+    const s=(d.students||[]).find(s=>Number(s.r)===roll&&String(s.n).trim().toLowerCase()===name.trim().toLowerCase());if(!s)return null;
+    let O=0,F=0,has=false;(d.subjects||[]).forEach((_,i)=>[0,1,2].forEach(k=>{F+=Number((d.fm&&d.fm[i]?d.fm[i][k]:(d.full||[20,30,0])[k])||0);const v=(s.m&&s.m[i]||[])[k];if(v!==null&&v!==undefined&&v!==""){has=true;if(typeof v==="number")O+=v}}));
+    return has&&F?O/F*100:null};
+  /* নতুন বছরে নম্বর বসানো থাকলে রোল বদলানো নিরাপদ নয় */
+  const blocked=Object.entries(data).some(([k,v])=>k.startsWith((from+1)+"__")&&(JSON.parse(v).students||[]).some(s=>(s.m||[]).some(a=>(a||[]).some(x=>x!==null&&x!==""))));
+  const list=e.filter(x=>x.students&&x.students.status!=="left"&&!done.has(x.students.id)).map(x=>{const c=(classes.find(c=>c.id===x.class_id)||{}).name;return{id:x.students.id,name:x.students.name_en,roll:x.roll,c,school:x.school_id,p:pct(CKEY[c],x.roll,x.students.name_en),act:"p"}});
+  P={from,list,blocked};
+}
+function promoPlan(){
+  const rows=[],left=[],out=[],idOf=n=>(classes.find(c=>c.name===n)||{}).id;
+  CORDER.forEach((c,i)=>{
+    const inC=P.list.filter(s=>s.c===c),below=P.list.filter(s=>s.c===CORDER[i-1]&&s.act==="p");
+    below.sort((a,b)=>(a.p===null)-(b.p===null)||(b.p||0)-(a.p||0)||a.roll-b.roll).forEach(s=>rows.push({s:s.id,c:idOf(c)}));
+    inC.filter(s=>s.act==="h").sort((a,b)=>a.roll-b.roll).forEach(s=>rows.push({s:s.id,c:idOf(c)}));
+    inC.filter(s=>s.act==="l").forEach(s=>left.push(s.id));
+    if(c==="V")inC.filter(s=>s.act==="p").forEach(s=>out.push(s.id));
+  });
+  return{rows,left,out};
+}
+function promoHtml(){
+  let h=`<label for="pf_">${t("pfrom")}</label><select id="pf_">${[Y-1,Y].map(y=>`<option value="${y}" ${y===(pFrom||Y-1)?"selected":""}>${y} → ${y+1}</option>`).join("")}</select>
+    <button type="button" class="btn alt" id="pld">${t("pload")}</button><div class="msg" id="pmsg" role="alert">${esc(pNote)}</div>`;
+  if(!P)return h;
+  if(!P.list.length)return h+`<div class="s">${t("pnone")}</div>`;
+  if(P.blocked)return h+`<div class="bad">${t("pmarks")}</div>`;
+  h+=CORDER.map(c=>{const l=P.list.filter(s=>s.c===c);return l.length?`<h2 class="day">${t("clsw")} ${c}</h2>${l.map(s=>`<div class="mrow"><span>${s.roll}. ${esc(s.name)}<div class="s">${s.p===null?t("nomarks"):s.p.toFixed(1)+"%"}</div></span><select data-p="${esc(s.id)}">${["p","h","l"].map(a=>`<option value="${a}" ${s.act===a?"selected":""}>${a==="p"?(c==="V"?t("pout"):t("pp")):t("p"+a)}</option>`).join("")}</select></div>`).join("")}`:""}).join("");
+  const n=a=>P.list.filter(s=>s.act===a).length;
+  return h+`<div class="li"><b id="psum">${t("pp")} ${n("p")} · ${t("ph")} ${n("h")} · ${t("pl")} ${n("l")}</b></div><div class="s">${t("pnote")}</div><button type="button" class="btn" id="pgo">${t("pgo")}</button>`;
+}
+const officeNoPromo=renderOffice;
+renderOffice=function(){
+  officeNoPromo();
+  if(stu||me.member.role!=="principal")return;
+  $("view").insertAdjacentHTML("beforeend",`<details class="card" id="prc" ${pOpen?"open":""}><summary>${t("prm")}</summary>${promoHtml()}</details>`);
+  $("prc").ontoggle=()=>pOpen=$("prc").open;
+  $("pf_").onchange=e=>{pFrom=Number(e.target.value);P=null;pNote="";pOpen=true;renderOffice()};
+  $("pld").onclick=async()=>{$("pld").disabled=true;pNote="";pOpen=true;try{await loadPromo()}catch(e){pNote=t("net")}renderOffice()};
+  document.querySelectorAll("[data-p]").forEach(x=>x.onchange=()=>{P.list.find(s=>s.id===x.dataset.p).act=x.value;const n=a=>P.list.filter(s=>s.act===a).length;$("psum").textContent=`${t("pp")} ${n("p")} · ${t("ph")} ${n("h")} · ${t("pl")} ${n("l")}`;const b=$("pgo");b.dataset.armed="";b.textContent=t("pgo")});
+  if($("pgo"))$("pgo").onclick=async()=>{const b=$("pgo");
+    if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent=t("sure");return}
+    b.disabled=true;const q=promoPlan(),to=P.from+1;
+    const {error}=await db.rpc("promote",{p_school:P.list[0].school,p_from:P.from,p_rows:q.rows,p_left:q.left,p_out:q.out});
+    if(error){b.disabled=false;const k=["already","changed"].find(k=>String(error.message).includes(k));$("pmsg").textContent=k?t(k):errText(error);return}
+    P=null;pNote=t("pdone");pOpen=true;ses=to;await loadRows();renderOffice()};
+};
 
 render();if(db)load();
 </script>
