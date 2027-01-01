@@ -808,6 +808,16 @@ renderGuardian=function(){
   });
 };
 
+/* ফলাফল: আগের স্কোরকার্ডই ব্যবহার হবে (result.html) */
+const officeOldMarks=renderOffice;
+renderOffice=function(){
+  officeOldMarks();
+  if(stu)return;
+  const c=$("mkc");if(c)c.outerHTML=`<a class="btn" style="display:block;text-align:center;text-decoration:none;line-height:54px;margin:0 0 14px" href="result.html">${lang==="bn"?"ফলাফল ও রিপোর্ট কার্ড":"Results & Report Cards"} →</a>`;
+};
+const teacherOldMarks=renderTeacher;
+renderTeacher=function(){teacherOldMarks();const c=$("mkc");if(c)c.remove()};
+
 render();if(db)load();
 </script>
 </body>
