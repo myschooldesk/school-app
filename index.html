@@ -59,6 +59,7 @@ img.prev{display:block;max-height:60px;margin-bottom:6px}input[type=file]{paddin
 #printbox{display:none}
 @media print{@page{size:A4;margin:10mm}body.a4print{background:#fff}body.a4print>main{display:none}body.a4print #printbox{display:block}#printbox *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #printbox .a4{margin:0;padding:8mm;font-size:13px;min-height:270mm;break-after:page}#printbox .a4:last-child{break-after:auto}#printbox h1{font-size:26px}#printbox img.lg{height:90px}#printbox table{font-size:12px;margin:12px 0}#printbox th,#printbox td{padding:8px 3px}#printbox .scale{font-size:11px}#printbox .signs{margin-top:70px}#printbox .signs img{max-height:60px}}
+button,summary,a{touch-action:manipulation}button:active{opacity:.6}#busy{position:fixed;top:0;left:0;height:3px;width:0;background:#B89452;z-index:9999}#busy.on{width:80%;transition:width 1.5s ease-out}
 </style>
 </head>
 <body>
@@ -152,7 +153,7 @@ function renderOffice(){
     ${[["ne",'maxlength="80" autocapitalize="words"'],["nb",'maxlength="80"'],["gn",'maxlength="80"'],["ph",'type="tel" maxlength="15"'],["roll",`type="number" min="1" value="${next}"`]].map(([k,a])=>`<label for="${k}">${t(k)}</label><input id="${k}" ${a}>`).join("")}
     <button class="btn" id="ab">${t("admit")}</button><div class="msg" id="am" role="alert"></div>${lastId?`<div class="ok">${t("done")} ${esc(lastId)}</div>`:""}</form>
    <div class="card"><h2>${t("list2")} (${rows.length})</h2>${rows.map(x=>{const s=x.students||{};return`<div class="li"><div><b>${x.roll}. ${esc(lang==="bn"&&s.name_bn||s.name_en)}</b><div class="s">${esc([s.guardian_name,s.phone].filter(Boolean).join(" · "))}</div></div><span class="code">${esc(s.code)}</span></div>`}).join("")||`<div class="li">${t("empty")}</div>`}</div>`;
-  const pick=async()=>{lastId="";feeNote="";await loadRows();await loadRoutine();aNote="";await loadAtt();mSes=null;mCard=null;mNote="";await loadMarks();renderOffice()};
+  const pick=async()=>{lastId="";feeNote="";aNote="";renderOffice();await Promise.all([loadRows(),loadRoutine(),loadAtt()]);renderOffice()};
   $("se").onchange=e=>{ses=Number(e.target.value);pick()};
   document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cls=b.dataset.c;pick()});
   $("af").onsubmit=addStudent;
@@ -817,6 +818,32 @@ renderOffice=function(){
 };
 const teacherOldMarks=renderTeacher;
 renderTeacher=function(){teacherOldMarks();const c=$("mkc");if(c)c.remove()};
+
+/* দ্রুত লোড: অনুরোধগুলি একসঙ্গে, পর্দা একবারই আঁকা হয় */
+loadMarks=async function(){M=null};   /* নম্বর এখন result.html-এ */
+load=async function(){
+  const [sn,au]=await Promise.all([S_&&!brand?db.rpc("school_name",{c:S_}):null,db.auth.getSession()]);
+  if(sn)brand=sn.data||"";
+  if(!au.data.session){me=null;render();return}
+  const {data,error}=await db.rpc("whoami");
+  if(error){me=null;render();$("m").textContent=t("net")+" ("+(error.code||"")+")";return}
+  me=data;const role=me.member&&me.member.role;
+  if(me.super){const r=await db.from("schools").select("id,name,code,address").order("created_at");schools=r.data||[]}
+  else if(role){
+    const [c,l]=await Promise.all([db.from("classes").select("id,name,sort").order("sort"),role==="teacher"?db.from("teacher_classes").select("class_id"):null]);
+    classes=(c.data||[]).filter(c=>!l||(l.data||[]).some(x=>x.class_id===c.id));
+    if(!classes.some(c=>c.id===cls))cls=classes[0]?classes[0].id:null;
+    if(role==="teacher"){if(cls)await loadClassData()}
+    else await Promise.all([loadRows(),loadNotices(),loadRoutine(),loadAtt(),loadTeachers()]);
+  }
+  render();
+};
+loadClassData=async function(){await Promise.all([loadAtt(),loadNotices(),loadRoutine()])};
+/* চাপার সঙ্গে সঙ্গে সাড়া */
+const bar=document.createElement("div");bar.id="busy";document.body.appendChild(bar);
+let busy=0;const rawFetch=window.fetch.bind(window);
+window.fetch=(...a)=>{busy++;bar.className="on";return rawFetch(...a).finally(()=>{if(--busy<1)bar.className=""})};
+document.addEventListener("click",e=>{const b=e.target.closest(".chips button[data-c]");if(b){[...b.parentNode.children].forEach(x=>x.classList.toggle("on",x===b))}},true);
 
 render();if(db)load();
 </script>
